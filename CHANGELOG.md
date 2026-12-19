@@ -1,5 +1,9 @@
 # Journal des versions
 
+## v0.7.1 — 2026-12-19
+- Premier pack personnel chiffré publié (`pack/pack.bin`) : tête de Sardine, photos de l'album, message de bienvenue et messages de Sardine.
+- Test e2e R-101 isolé du pack réel (il simule un pack absent).
+
 ## v0.7.0 — 2026-11-24
 - Pack personnel chiffré : `npm run pack` (réservé à l'humain) chiffre `prive/` en `public/pack/pack.bin` (AES-GCM, PBKDF2 600 000 itérations) ; mode d'emploi dans `prive-exemple/LISEZMOI.md`.
 - Réglages : saisie du code secret (majuscules, accents et espaces indifférents), message de bienvenue du pack, « Changer le code ».

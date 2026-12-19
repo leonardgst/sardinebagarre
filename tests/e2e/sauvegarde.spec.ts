@@ -13,6 +13,7 @@ import {
   repondre,
   roundForSeed,
   sauvegardeTexte,
+  servirPack,
   surveillerErreurs,
   toucher,
 } from './aide';
@@ -150,6 +151,8 @@ test('R-67 R-100 Quitter la table est sauvegardé', async ({ page }) => {
 
 test('R-101 les champs hors jeu sont conservés', async ({ page }) => {
   const erreurs = surveillerErreurs(page);
+  // Sans pack : un faux code n'est « oublié » que si un pack le refuse (R-125).
+  await servirPack(page, '404');
   await ouvrirAvecSauvegarde(
     page,
     SEED,
