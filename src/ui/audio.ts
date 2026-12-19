@@ -52,3 +52,27 @@ export function bark(): void {
     // Pas de son : sans importance.
   }
 }
+
+/** R-112 : trois notes montantes (do, mi, sol), moins de 0,5 s. Même garde que `bark`. */
+export function unlockSound(): void {
+  const audio = ctx;
+  if (audio?.state !== 'running') return;
+  try {
+    const start = audio.currentTime + 0.01;
+    for (const [i, freq] of [523.25, 659.25, 783.99].entries()) {
+      const t = start + i * 0.12;
+      const osc = audio.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      const gain = audio.createGain();
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.4, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+      osc.connect(gain).connect(audio.destination);
+      osc.start(t);
+      osc.stop(t + 0.16);
+    }
+  } catch {
+    // Pas de son : sans importance.
+  }
+}

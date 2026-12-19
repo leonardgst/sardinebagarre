@@ -790,3 +790,197 @@ body {
     min-height: 44px;
   }
 }
+
+/* Album (UI-06, R-110..R-113) */
+.album {
+  justify-content: flex-start;
+}
+.album-tete {
+  display: grid;
+  gap: 4px;
+}
+.album-total {
+  font-size: 17px;
+  font-style: italic;
+}
+.album-grille {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.album-cadre {
+  position: relative;
+  aspect-ratio: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.22);
+  box-shadow: inset 0 0 0 2px var(--or);
+}
+.album-owned {
+  padding: 0;
+  background: var(--creme);
+}
+.album-vignette {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.album-vignette img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-user-drag: none;
+}
+.album-cadenas {
+  font-family: var(--police-chiffres);
+  font-size: 22px;
+  font-weight: 800;
+  opacity: 0.7;
+}
+.album-prix {
+  font-family: var(--police-chiffres);
+  font-size: 16px;
+  font-weight: 700;
+}
+.album-achat {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 4px;
+  font-family: var(--police-chiffres);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.1;
+  cursor: pointer;
+  background: linear-gradient(var(--creme), #e5cf9f);
+  color: var(--encre-sombre);
+  border: 0;
+  border-radius: 999px;
+  box-shadow:
+    inset 0 0 0 2px var(--or),
+    0 2px 0 var(--ombre);
+}
+.album-achat:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.album-locked {
+  opacity: 0.75;
+}
+.album > button[data-action="settings"] {
+  min-height: 48px;
+  padding: 0 16px;
+  font-family: var(--police-chiffres);
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  background: linear-gradient(var(--creme), #e5cf9f);
+  color: var(--encre-sombre);
+  border: 0;
+  border-radius: 999px;
+  box-shadow:
+    inset 0 0 0 2px var(--or),
+    0 3px 0 var(--ombre);
+}
+@keyframes debloque {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+    filter: brightness(2.2);
+  }
+  60% {
+    transform: scale(1.12);
+    opacity: 1;
+    filter: brightness(1.4);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+    filter: none;
+  }
+}
+.debloque {
+  animation: debloque 0.6s ease-out both;
+}
+
+/* Photo en plein écran (R-113) */
+.photo-plein {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 12px)
+    calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 12px);
+  background: #140507;
+  touch-action: manipulation;
+}
+.photo-image {
+  display: block;
+  min-height: 0;
+  max-width: 100%;
+  max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 150px);
+  object-fit: contain;
+  border-radius: 8px;
+  box-shadow: 0 0 0 2px var(--or);
+}
+.photo-legende {
+  font-family: var(--police-chiffres);
+  font-size: 18px;
+  font-style: italic;
+  text-align: center;
+}
+.photo-fermer {
+  min-height: 48px;
+  padding: 0 24px;
+  font-family: var(--police-chiffres);
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  background: linear-gradient(var(--creme), #e5cf9f);
+  color: var(--encre-sombre);
+  border: 0;
+  border-radius: 999px;
+  box-shadow:
+    inset 0 0 0 2px var(--or),
+    0 3px 0 var(--ombre);
+}
+
+@media (min-width: 600px), (orientation: landscape) {
+  .album-grille {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .photo-plein {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .photo-image {
+    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
+    max-width: 60%;
+  }
+  .photo-legende {
+    max-width: 30%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .debloque {
+    animation-duration: 0.15s;
+  }
+}

@@ -2,7 +2,7 @@
 
 | Champ | Valeur |
 |---|---|
-| Statut | planifiée |
+| Statut | implémentée (relecture à faire) |
 | Étape du plan | 4.1 |
 | Branche | `t-018-ecran-album` |
 | Estimation | M (2–3 h) |
@@ -98,13 +98,13 @@ Pack de test : `servirPack(page)` et `CODE_TEST`. Il contient 3 photos (`p01` à
 | `UI-06 textes de l'album` (unitaire, `texts.test.ts`) | `buyQuestion(100)`, `missingLabel(1)`, `missingLabel(50)` | « Débloquer cette photo pour 100 jetons ? », « Encore 1 jeton », « Encore 50 jetons » |
 
 ## Critères d'acceptation
-- [ ] `npm run check` passe (typecheck, lint, tests unitaires, confidentialité).
-- [ ] `npm run e2e` passe sur les 5 profils et le projet `pwa`, y compris tous les tests ci-dessus.
-- [ ] Contre-épreuves faites et notées dans le compte rendu : (a) supprimer l'appel à `onGameChange` dans l'achat → `R-112 … sauvegardée` et `R-113 … rechargement` rougissent ; (b) afficher l'`<img>` des photos verrouillées → `R-110 R-111 … sans aperçu` rougit ; (c) retirer la note boîte pleine au retour → `R-53 … le message reste` rougit.
-- [ ] `npm run screens` : captures `13a` à `13d` produites sur les 5 profils et conformes à la checklist `controle-visuel` (pas de débordement horizontal, Retour visible ou atteignable en défilant, cibles ≥ 44 px, plein écran dans les zones sûres sur iPhone 15 et en paysage).
-- [ ] `grep -rn "Bientôt\|texts.soon" src/ui/render/menu.ts` : l'Album n'utilise plus l'écran provisoire.
-- [ ] `git diff main --stat -- src/logic` : vide.
-- [ ] `npm run build` : `dist/sw.js` contient toujours `pack/pack.bin` (aucune régression R-125).
+- [x] `npm run check` passe (typecheck, lint, tests unitaires, confidentialité).
+- [x] `npm run e2e` passe sur les 5 profils et le projet `pwa`, y compris tous les tests ci-dessus.
+- [x] Contre-épreuves faites et notées dans le compte rendu : (a) supprimer l'appel à `onGameChange` dans l'achat → `R-112 … sauvegardée` et `R-113 … rechargement` rougissent ; (b) afficher l'`<img>` des photos verrouillées → `R-110 R-111 … sans aperçu` rougit ; (c) retirer la note boîte pleine au retour → `R-53 … le message reste` rougit.
+- [x] `npm run screens` : captures `13a` à `13d` produites sur les 5 profils et conformes à la checklist `controle-visuel` (pas de débordement horizontal, Retour visible ou atteignable en défilant, cibles ≥ 44 px, plein écran dans les zones sûres sur iPhone 15 et en paysage).
+- [x] `grep -rn "Bientôt\|texts.soon" src/ui/render/menu.ts` : l'Album n'utilise plus l'écran provisoire.
+- [x] `git diff main --stat -- src/logic` : vide.
+- [x] `npm run build` : `dist/sw.js` contient toujours `pack/pack.bin` (aucune régression R-125).
 
 ## Pièges connus
 - **Ne jamais lire `prive/`, ni utiliser le vrai pack dans les tests.** Chaque test de `album.spec.ts` appelle `servirPack(page)` ou `servirPack(page, '404')`. Le test R-101 a échoué le 19/12 parce qu'il dépendait du vrai `pack.bin`.
@@ -120,7 +120,9 @@ Pack de test : `servirPack(page)` et `CODE_TEST`. Il contient 3 photos (`p01` à
 _(remplies par le codeur s'il bloque ; l'humain ou Opus répond ici)_
 
 ## Compte rendu
-_(rempli par le codeur à la fin : ce qui a été fait, commits, écarts)_
+Écran Album (`render/album.ts`), achat avec dialogue `buy`, animation et son de déblocage, plein écran (phase `photo`), états sans pack (R-114, R-126, R-124), note boîte pleine au retour (Retour et Non). 18 tests e2e dans `album.spec.ts`, 1 test unitaire de textes, captures 13a à 13d (5 profils, vérifiées ; le calque plein écran a été rendu opaque après la première capture, le bouton Retour transparaissait).
+Contre-épreuves faites : (a) sans `onGameChange` dans l'achat, 3 tests rougissent (sauvegardée, avant l'animation, rechargement) ; (b) `<img>` sur les verrouillées : `sans aperçu` rougit ; (c) sans `menuNote()` au retour : `le message reste` rougit.
+Écarts : `tests/e2e/menu.spec.ts` (UI-01) attendait « Bientôt ici. » sur l'Album : adapté (invitation R-114). `renderScreen` garde `texts.soon` pour Infos. Le bouton Réglages de l'album ouvre Réglages, dont Retour revient au menu (pas à l'album). Aucune modification de `src/logic`. e2e complet : 593 passed avant l'ajustement de menu.spec (rejoué seul : 35 passed).
 
 ## Relecture
 _(verdict du relecteur, avec la date)_

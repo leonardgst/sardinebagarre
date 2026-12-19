@@ -18,7 +18,26 @@ export const texts = {
   leaveTable: 'Quitter la table',
   soon: 'Bientôt ici.',
   back: 'Retour',
+  /** R-114 : album sans code secret. */
+  albumNoCode: 'Entre le code secret de ta carte cadeau',
+  toSettings: 'Réglages',
+  lockedPhoto: 'Photo verrouillée',
 } as const;
+
+/** R-112 : confirmation d'achat. */
+export function buyQuestion(price: number): string {
+  return `Débloquer cette photo pour ${coinsLabel(price)} ?`;
+}
+
+/** R-112 : bouton grisé quand le solde est insuffisant. */
+export function missingLabel(missing: number): string {
+  return `Encore ${coinsLabel(missing)}`;
+}
+
+/** R-111 : bouton d'achat de la prochaine photo. */
+export function unlockLabel(price: number): string {
+  return `Débloquer (${price})`;
+}
 
 /** UI-04 : version de l'application (Réglages). */
 export function versionLabel(version: string): string {

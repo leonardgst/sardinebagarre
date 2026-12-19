@@ -1,7 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { coinsLabel, levelChangeMessages, messages, pickMessage } from '../../src/ui/texts.fr';
+import {
+  buyQuestion,
+  coinsLabel,
+  levelChangeMessages,
+  messages,
+  missingLabel,
+  pickMessage,
+  unlockLabel,
+} from '../../src/ui/texts.fr';
 
 describe('texts', () => {
+  it('UI-06 textes de l album', () => {
+    expect(buyQuestion(100)).toBe('Débloquer cette photo pour 100 jetons ?');
+    expect(buyQuestion(1)).toBe('Débloquer cette photo pour 1 jeton ?');
+    expect(missingLabel(1)).toBe('Encore 1 jeton');
+    expect(missingLabel(50)).toBe('Encore 50 jetons');
+    expect(unlockLabel(100)).toBe('Débloquer (100)');
+  });
+
   it('UI-60 pluriel de jeton', () => {
     expect([0, 1, 2, 50000].map(coinsLabel)).toEqual([
       '0 jeton',
