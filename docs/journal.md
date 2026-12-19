@@ -23,6 +23,7 @@
 | T-015 | Afficher un diagnostic hors ligne dans Réglages | terminée (provisoire, à retirer avant le gel) |
 | T-016 | Fabriquer et lire le pack chiffré (sans interface) | terminée |
 | T-017 | Brancher le pack chiffré dans le jeu | terminée (v0.7.0, recette avec le vrai pack OK en v0.7.1) |
+| T-018 | Afficher l'album et acheter les photos | planifiée |
 
 ## Questions ouvertes
 _(aucune)_
@@ -156,3 +157,4 @@ _(aucune)_
 - 2026-12-19 — Opus — Test e2e R-101 isolé du pack réel (`servirPack(page, '404')`) ; v0.7.1 publiée avec `public/pack/pack.bin` ; vérifié en ligne : pack servi (200) et présent dans le précache du `sw.js` (R-125, C6).
 - 2026-12-19 — humain — Recette v0.7.1 sur iPhone : code, tête de Sardine sur la carte, hors ligne OK. T-017 terminée.
 - 2026-12-19 — Opus — Reste (plan resserré, livraison le 24/12) : 4.1 Album, 4.2 Bienvenue simple, 4.3 messages, tête de Sardine sur le menu (à spécifier dans UI-01), retrait du diagnostic T-015, revue, v1.0.0.
+- 2026-12-19 — Opus — T-018 planifiée (étape 4.1 : écran Album, achat, plein écran, son de déblocage, note boîte pleine au retour des écrans).
