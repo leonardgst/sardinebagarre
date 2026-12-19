@@ -159,3 +159,4 @@ _(aucune)_
 - 2026-12-19 — Opus — Reste (plan resserré, livraison le 24/12) : 4.1 Album, 4.2 Bienvenue simple, 4.3 messages, tête de Sardine sur le menu (à spécifier dans UI-01), retrait du diagnostic T-015, revue, v1.0.0.
 - 2026-12-19 — Opus — T-018 planifiée (étape 4.1 : écran Album, achat, plein écran, son de déblocage, note boîte pleine au retour des écrans).
 - 2026-12-19 — codeur — T-018 : écran Album (grille, achat confirmé, animation et son, plein écran, états sans pack), note boîte pleine au retour ; 18 tests e2e, captures 13a à 13d, contre-épreuves a à c faites ; check OK. Reste : relecture.
+- 2026-12-19 — codeur — T-018 : corrections de relecture 1 à 6 (CL-19 avec horloge simulée, Retour de Réglages vers l'album, cadre sans débordement, 3 colonnes sur Mac, tests double toucher, simplifications) ; check OK, e2e OK.

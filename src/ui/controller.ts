@@ -1,4 +1,4 @@
-import { buyNextPhoto, missingCoins, nextPhoto } from '../logic/album';
+import { buyNextPhoto, nextPhoto } from '../logic/album';
 import {
   canStartRound,
   finalizeRound,
@@ -111,6 +111,8 @@ export function createController(
   let packStatus: 'absent' | 'loaded' | 'unavailable' = 'absent';
   /** R-112 : vrai pendant l'animation de déblocage (entrées ignorées, CL-19). */
   let unlocking = false;
+  /** Écran d'où l'on a ouvert Réglages : Retour y ramène (R-114). */
+  let settingsFrom: 'menu' | 'album' = 'menu';
   let bravoSeen = false; // « une seule fois par session » : jamais sauvegardé.
   /** Ce que le bandeau montre : niveau et total ne bougent qu'après l'encaissement visuel. */
   const shown = { level: game.level, total: game.coins, payout: 0 };
@@ -621,8 +623,10 @@ export function createController(
       else showMenu(messages.boxFull);
     } else if (name === 'album') showAlbum();
     else if (name === 'infos') showScreen(texts.infos);
-    else if (name === 'settings') showScreen(texts.settings, __APP_VERSION__);
-    else if (name === 'leave-table') openDialog('leave', leaveTableQuestion);
+    else if (name === 'settings') {
+      settingsFrom = 'menu';
+      showScreen(texts.settings, __APP_VERSION__);
+    } else if (name === 'leave-table') openDialog('leave', leaveTableQuestion);
   }
 
   installInput(root, {
@@ -645,12 +649,18 @@ export function createController(
         if (name === 'close-photo' && !locked()) closePhoto();
       } else if (phase === 'screen') {
         if (unlocking || locked()) return;
-        if (name === 'back') showMenu(menuNote());
-        else if (name === 'settings') showScreen(texts.settings, __APP_VERSION__);
-        else if (name === 'buy') {
+        if (name === 'back') {
+          const from = settingsFrom;
+          settingsFrom = 'menu';
+          if (from === 'album') showAlbum();
+          else showMenu(menuNote());
+        } else if (name === 'settings') {
+          settingsFrom = 'album';
+          showScreen(texts.settings, __APP_VERSION__);
+        } else if (name === 'buy') {
           const photos = pack.content()?.photos;
           const next = photos ? nextPhoto(photos, game.album) : null;
-          if (photos && next && missingCoins(game, photos) === 0 && game.coins >= next.price)
+          if (photos && next && buyNextPhoto(game, photos) !== game)
             openDialog('buy', buyQuestion(next.price));
         } else if (name.startsWith('photo-')) openPhoto(name.slice(6));
         else if (name === 'submit-code') submitCode();

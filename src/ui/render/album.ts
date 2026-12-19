@@ -104,7 +104,11 @@ export function renderAlbum(game: GameState, view: AlbumView): HTMLElement {
           ? packTexts.unavailable
           : packTexts.checking;
     screen.append(p);
-    if (view.kind === 'noCode') screen.append(button('settings', texts.toSettings));
+    if (view.kind === 'noCode') {
+      const settings = button('settings', texts.toSettings);
+      settings.className = 'bouton-or';
+      screen.append(settings);
+    }
   }
   const nav = document.createElement('nav');
   nav.className = 'menu-boutons';
@@ -129,7 +133,7 @@ export function renderPhotoViewer(photo: PackPhotoContent): HTMLElement {
   caption.className = 'photo-legende';
   caption.textContent = photo.caption;
   const close = button('close-photo', texts.close);
-  close.className = 'photo-fermer';
+  close.className = 'bouton-or photo-fermer';
   layer.append(img, caption, close);
   return layer;
 }

@@ -227,13 +227,110 @@ test('R-113 plein écran : toucher ailleurs ferme', async ({ page }) => {
 });
 
 test('CL-19 entrées bloquées pendant l animation de déblocage', async ({ page }) => {
+  // Horloge simulée : on clique après le verrou anti-rebond (350 ms) et avant la fin de
+  // l'animation (600 ms), sans dépendre de la vitesse de la machine.
+  await page.clock.install();
   await ouvrirAlbum(page, { coins: 150 });
   await grillePrete(page);
-  await acheter(page);
+  await page.addStyleTag({ content: '.debloque { animation-duration: 600s !important; }' });
+  await attendreVerrou(page);
+  await page.locator('[data-action=buy]').click();
+  await attendreVerrou(page);
+  await page.clock.pauseAt(Date.now() + 5000);
+  await page.locator('[role=dialog] [data-action=yes]').click();
+  await page.clock.runFor(420);
+  await expect(page.locator('#app')).not.toHaveAttribute('data-verrou', /.*/);
+  await expect(page.locator('.debloque')).toHaveCount(1);
   await page.locator('[data-action=back]').click({ force: true });
+  await expect(page.locator('.debloque')).toHaveCount(1);
+  expect(await page.evaluate(() => window.__sb?.phase())).toBe('screen');
   await expect(page.locator('.album')).toBeVisible();
+  await page.clock.runFor(400);
+  await expect(page.locator('.debloque')).toHaveCount(0);
+  await page.clock.runFor(400);
+  await page.locator('[data-action=back]').click();
+  await attendre(page, 'menu');
+});
+
+test('R-112 double toucher sur Oui : un seul achat', async ({ page }) => {
+  await ouvrirAlbum(page, { coins: 1000 });
+  await grillePrete(page);
+  await attendreVerrou(page);
+  await page.locator('[data-action=buy]').click();
+  await attendreVerrou(page);
+  await page.locator('[role=dialog] [data-action=yes]').dblclick();
   await finAnimation(page);
-  await expect(page.locator('.album')).toBeVisible();
+  const save = await lireSauvegarde(page);
+  expect(save?.coins).toBe(900);
+  expect(save?.album).toEqual(['p01']);
+});
+
+test('R-113 double toucher sur une vignette : reste en plein écran', async ({ page }) => {
+  await ouvrirAlbum(page, { album: ['p01'] });
+  await grillePrete(page);
+  await attendreVerrou(page);
+  await page.locator('[data-photo=p01] .album-vignette').dblclick();
+  await attendre(page, 'photo');
+  await expect(page.locator('.photo-plein')).toBeVisible();
+});
+
+test('R-113 double toucher sur Fermer : retour à l album sans réouverture', async ({ page }) => {
+  await ouvrirAlbum(page, { album: ['p01'] });
+  await grillePrete(page);
+  await attendreVerrou(page);
+  await page.locator('[data-photo=p01] .album-vignette').click();
+  await attendre(page, 'photo');
+  await attendreVerrou(page);
+  await page.locator('[data-action=close-photo]').dblclick();
+  await attendre(page, 'screen');
+  await expect(page.locator('.photo-plein')).toHaveCount(0);
+});
+
+test('UI-06 le cadre de la prochaine photo ne déborde pas', async ({ page }) => {
+  await ouvrirAlbum(page, { coins: 50 });
+  await grillePrete(page);
+  const mesure = await page.locator('.album-next').evaluate((el) => ({
+    contenu: el.scrollHeight,
+    cadre: el.clientHeight,
+    largeurContenu: el.scrollWidth,
+    largeurCadre: el.clientWidth,
+  }));
+  expect(mesure.contenu).toBeLessThanOrEqual(mesure.cadre);
+  expect(mesure.largeurContenu).toBeLessThanOrEqual(mesure.largeurCadre);
+});
+
+test('UI-11 grille : 3 colonnes en portrait (iPhone, Mac), Retour atteignable', async ({
+  page,
+}) => {
+  await ouvrirAlbum(page, { coins: 50 });
+  await grillePrete(page);
+  const vp = page.viewportSize();
+  const paysage = (vp?.width ?? 0) > (vp?.height ?? 0) && (vp?.height ?? 0) <= 540;
+  const colonnes = await page
+    .locator('.album-grille')
+    .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+  expect(colonnes).toBe(paysage ? 5 : 3);
+  await page.locator('[data-action=back]').scrollIntoViewIfNeeded();
+  await expect(page.locator('[data-action=back]')).toBeVisible();
+});
+
+test('R-114 Réglages ouvert depuis l album : Retour ramène à l album', async ({ page }) => {
+  await ouvrirAlbum(page, {}, { code: false });
+  await page.locator('[data-action=settings]').click();
+  await expect(page.locator('.code-secret')).toBeVisible();
+  await attendreVerrou(page);
+  await page.locator('[data-action=back]').click();
+  await expect(page.locator('.album-note')).toHaveText(texts.albumNoCode);
+  await attendreVerrou(page);
+  await page.locator('[data-action=back]').click();
+  await attendre(page, 'menu');
+});
+
+test('R-114 Réglages ouvert depuis le menu : Retour ramène au menu', async ({ page }) => {
+  await servirPack(page);
+  await ouvrirAvecSauvegarde(page, SEED, sauvegardeTexte({}));
+  await ouvrirReglages(page);
+  await attendreVerrou(page);
   await page.locator('[data-action=back]').click();
   await attendre(page, 'menu');
 });

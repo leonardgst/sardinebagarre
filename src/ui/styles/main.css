@@ -611,7 +611,8 @@ body {
   gap: 10px;
 }
 .menu-boutons button,
-.dialogue-boutons button {
+.dialogue-boutons button,
+.bouton-or {
   min-height: 48px;
   padding: 0 16px;
   font: inherit;
@@ -817,8 +818,8 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding: 6px;
+  gap: 2px;
+  padding: 4px;
   border-radius: 12px;
   overflow: hidden;
   background: rgba(0, 0, 0, 0.22);
@@ -879,21 +880,6 @@ body {
 .album-locked {
   opacity: 0.75;
 }
-.album > button[data-action="settings"] {
-  min-height: 48px;
-  padding: 0 16px;
-  font-family: var(--police-chiffres);
-  font-size: 18px;
-  font-weight: 700;
-  cursor: pointer;
-  background: linear-gradient(var(--creme), #e5cf9f);
-  color: var(--encre-sombre);
-  border: 0;
-  border-radius: 999px;
-  box-shadow:
-    inset 0 0 0 2px var(--or),
-    0 3px 0 var(--ombre);
-}
 @keyframes debloque {
   0% {
     transform: scale(0.4);
@@ -946,24 +932,13 @@ body {
   text-align: center;
 }
 .photo-fermer {
-  min-height: 48px;
   padding: 0 24px;
-  font-family: var(--police-chiffres);
-  font-size: 18px;
-  font-weight: 700;
-  cursor: pointer;
-  background: linear-gradient(var(--creme), #e5cf9f);
-  color: var(--encre-sombre);
-  border: 0;
-  border-radius: 999px;
-  box-shadow:
-    inset 0 0 0 2px var(--or),
-    0 3px 0 var(--ombre);
 }
 
-@media (min-width: 600px), (orientation: landscape) {
+/* UI-11 : 3 colonnes (iPhone portrait, Mac) ; en paysage téléphone, 5 colonnes. */
+@media (orientation: landscape) and (max-height: 540px) {
   .album-grille {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
   }
 }
 @media (orientation: landscape) and (max-height: 540px) {
