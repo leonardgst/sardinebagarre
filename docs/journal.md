@@ -175,3 +175,4 @@ _(aucune)_
 - 2026-12-20 — codeur — Revue générale (T-019, T-020) : points 2 à 8 corrigés (`safe center`, pack rechargé à l'ouverture de l'album ou de Réglages, test du son avec faux `AudioContext`, invitation à l'album sur la boîte pleine, texte du mémo, verrou au Retour, commentaire du HUD) ; check OK, e2e complet 965 passés / 10 ignorés après correction d'un test d'écran. Reste : recette iPhone (son, `safe center`).
 
 - 2026-12-20 : correctif UI-60 : `writeMessage` (hud.ts) pose la classe `long` au-delà de 70 caractères (13 px, interligne 1,05, 3 lignes dans la même hauteur fixe de 41,6 px) ; test e2e par la vraie fonction, avec variante police large (letter-spacing).
+- 2026-12-20 : seuil des longs messages abaissé à 55 caractères (marge CI Linux) ; tests aux limites 55/56/94, validés aussi à letter-spacing 0.25em.

@@ -307,7 +307,7 @@ body {
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
-/* Au-delà de 70 caractères : texte plus petit, jusqu'à 3 lignes dans la même hauteur. */
+/* Au-delà de 55 caractères : texte plus petit, jusqu'à 3 lignes dans la même hauteur. */
 .message.long {
   font-size: 13px;
   line-height: 1.05;
