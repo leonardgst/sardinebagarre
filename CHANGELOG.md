@@ -1,5 +1,13 @@
 # Journal des versions
 
+## v1.0.0-rc.1 — 2026-12-20
+- Écran de bienvenue au premier lancement : code secret, puis message personnel du pack.
+- Tête de Sardine sur le menu (photo du pack, tête dessinée sans le code).
+- Messages variés, complétés par ceux du pack : victoire, Sardine, changement de niveau, et suspense avant une carte risquée.
+- Trois pages d'aide dans Infos ; bouton pour couper le son dans Réglages.
+- Album : nouvel essai automatique si le pack était indisponible, « Fermer » toujours visible en paysage.
+- Diagnostic technique retiré de Réglages ; pack personnel mis à jour.
+
 ## v0.8.0 — 2026-12-20
 - Écran Album : toutes les photos du pack dans l'ordre, les verrouillées sans aperçu.
 - Achat de la photo suivante avec les jetons : confirmation, animation et son de déblocage, sauvegarde immédiate.
