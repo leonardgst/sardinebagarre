@@ -2,7 +2,7 @@
 
 | Champ | Valeur |
 |---|---|
-| Statut | implémentée (relecture à faire) |
+| Statut | terminée (v0.8.0, recette iPhone à faire) |
 | Étape du plan | 4.1 |
 | Branche | `t-018-ecran-album` |
 | Estimation | M (2–3 h) |
@@ -133,4 +133,9 @@ Corrections de relecture (1 à 6) :
 e2e complet : 711 passed, 10 skipped (avant correction du point 4) ; album.spec et screens.spec rejoués après : 205 passed ; captures 13b/13c vérifiées (iphone-se, mac, iphone-15-paysage).
 
 ## Relecture
-_(verdict du relecteur, avec la date)_
+2026-12-20 — relecteur — ✅ fusionnable, rien de bloquant ; les six corrections sont vérifiées. check OK (506 tests), e2e complet OK (633 passés, 10 ignorés).
+Mineurs, non corrigés :
+1. Plein écran en paysage, photo 4:3 et légende longue (environ 70 caractères) : « Fermer » passe sous l'image, en bas ou hors de l'écran. Toucher n'importe où ferme quand même la photo.
+2. Boîte pleine puis « Quitter la table » : le message R-53 disparaît du menu (antérieur à T-018 ; `showMenu(menuNote())`).
+3. Les tests de double toucher sur Oui et Fermer ne prouvent pas le verrou à eux seuls.
+4. Pas de verrou à l'ouverture des écrans : un double toucher peut atteindre un bouton de l'écran suivant (aucun achat possible).
