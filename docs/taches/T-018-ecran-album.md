@@ -2,7 +2,7 @@
 
 | Champ | Valeur |
 |---|---|
-| Statut | planifiée |
+| Statut | terminée (v0.8.0, recette iPhone à faire) |
 | Étape du plan | 4.1 |
 | Branche | `t-018-ecran-album` |
 | Estimation | M (2–3 h) |
@@ -98,13 +98,13 @@ Pack de test : `servirPack(page)` et `CODE_TEST`. Il contient 3 photos (`p01` à
 | `UI-06 textes de l'album` (unitaire, `texts.test.ts`) | `buyQuestion(100)`, `missingLabel(1)`, `missingLabel(50)` | « Débloquer cette photo pour 100 jetons ? », « Encore 1 jeton », « Encore 50 jetons » |
 
 ## Critères d'acceptation
-- [ ] `npm run check` passe (typecheck, lint, tests unitaires, confidentialité).
-- [ ] `npm run e2e` passe sur les 5 profils et le projet `pwa`, y compris tous les tests ci-dessus.
-- [ ] Contre-épreuves faites et notées dans le compte rendu : (a) supprimer l'appel à `onGameChange` dans l'achat → `R-112 … sauvegardée` et `R-113 … rechargement` rougissent ; (b) afficher l'`<img>` des photos verrouillées → `R-110 R-111 … sans aperçu` rougit ; (c) retirer la note boîte pleine au retour → `R-53 … le message reste` rougit.
-- [ ] `npm run screens` : captures `13a` à `13d` produites sur les 5 profils et conformes à la checklist `controle-visuel` (pas de débordement horizontal, Retour visible ou atteignable en défilant, cibles ≥ 44 px, plein écran dans les zones sûres sur iPhone 15 et en paysage).
-- [ ] `grep -rn "Bientôt\|texts.soon" src/ui/render/menu.ts` : l'Album n'utilise plus l'écran provisoire.
-- [ ] `git diff main --stat -- src/logic` : vide.
-- [ ] `npm run build` : `dist/sw.js` contient toujours `pack/pack.bin` (aucune régression R-125).
+- [x] `npm run check` passe (typecheck, lint, tests unitaires, confidentialité).
+- [x] `npm run e2e` passe sur les 5 profils et le projet `pwa`, y compris tous les tests ci-dessus.
+- [x] Contre-épreuves faites et notées dans le compte rendu : (a) supprimer l'appel à `onGameChange` dans l'achat → `R-112 … sauvegardée` et `R-113 … rechargement` rougissent ; (b) afficher l'`<img>` des photos verrouillées → `R-110 R-111 … sans aperçu` rougit ; (c) retirer la note boîte pleine au retour → `R-53 … le message reste` rougit.
+- [x] `npm run screens` : captures `13a` à `13d` produites sur les 5 profils et conformes à la checklist `controle-visuel` (pas de débordement horizontal, Retour visible ou atteignable en défilant, cibles ≥ 44 px, plein écran dans les zones sûres sur iPhone 15 et en paysage).
+- [x] `grep -rn "Bientôt\|texts.soon" src/ui/render/menu.ts` : l'Album n'utilise plus l'écran provisoire.
+- [x] `git diff main --stat -- src/logic` : vide.
+- [x] `npm run build` : `dist/sw.js` contient toujours `pack/pack.bin` (aucune régression R-125).
 
 ## Pièges connus
 - **Ne jamais lire `prive/`, ni utiliser le vrai pack dans les tests.** Chaque test de `album.spec.ts` appelle `servirPack(page)` ou `servirPack(page, '404')`. Le test R-101 a échoué le 19/12 parce qu'il dépendait du vrai `pack.bin`.
@@ -120,7 +120,22 @@ Pack de test : `servirPack(page)` et `CODE_TEST`. Il contient 3 photos (`p01` à
 _(remplies par le codeur s'il bloque ; l'humain ou Opus répond ici)_
 
 ## Compte rendu
-_(rempli par le codeur à la fin : ce qui a été fait, commits, écarts)_
+Écran Album (`render/album.ts`), achat avec dialogue `buy`, animation et son de déblocage, plein écran (phase `photo`), états sans pack (R-114, R-126, R-124), note boîte pleine au retour (Retour et Non). 18 tests e2e dans `album.spec.ts`, 1 test unitaire de textes, captures 13a à 13d (5 profils, vérifiées ; le calque plein écran a été rendu opaque après la première capture, le bouton Retour transparaissait).
+Contre-épreuves faites : (a) sans `onGameChange` dans l'achat, 3 tests rougissent (sauvegardée, avant l'animation, rechargement) ; (b) `<img>` sur les verrouillées : `sans aperçu` rougit ; (c) sans `menuNote()` au retour : `le message reste` rougit.
+Écarts : `tests/e2e/menu.spec.ts` (UI-01) attendait « Bientôt ici. » sur l'Album : adapté (invitation R-114). `renderScreen` garde `texts.soon` pour Infos. Le bouton Réglages de l'album ouvre Réglages, dont Retour revient au menu (pas à l'album). Aucune modification de `src/logic`. (Le point sur Retour de Réglages est corrigé : voir ci-dessous.) e2e complet : 593 passed avant l'ajustement de menu.spec (rejoué seul : 35 passed).
+Corrections de relecture (1 à 6) :
+1. CL-19 réécrit avec l'horloge simulée de Playwright (`page.clock`) : clic sur Retour 420 ms après Oui (verrou de 350 ms levé, animation de 600 ms encore en cours, `.debloque` présent, phase `screen`), puis Retour fonctionne après l'animation. Contre-épreuve : sans `unlocking ||`, le test rougit ; remis.
+2. Réglages ouvert depuis l'album : Retour ramène à l'album (`settingsFrom`, remis à `menu` à chaque retour et à l'ouverture depuis le menu). 2 tests e2e (album → Réglages → Retour → invitation R-114 ; menu → Réglages → Retour → menu).
+3. Cadre « prochaine » : gap 2 px et padding 4 px ; test e2e de mesure (scrollHeight <= clientHeight, idem en largeur) sur tous les profils.
+4. Media query limitée au paysage téléphone (`orientation: landscape` et `max-height: 540px`) : sans `max-height`, le Mac (1280x800) comptait aussi comme paysage ; 3 colonnes sur iPhone portrait et Mac, 5 en paysage téléphone ; test e2e sur le nombre de colonnes et Retour visible.
+5. Tests `R-112 double toucher sur Oui : un seul achat` (900 jetons, album ['p01']), double toucher sur une vignette (reste en plein écran) et sur Fermer (pas de réouverture). Contre-épreuve non faite pour le double Oui : le second clic tombe sur le dialogue déjà retiré, donc ni le verrou ni la garde `unlocking` ne sont seuls en cause (défense en profondeur : `buyNextPhoto` refuserait aussi un second achat sans jetons, mais pas avec 1000).
+6. Redondance `missingCoins(...) === 0 && coins >= prix` remplacée par `buyNextPhoto(game, photos) !== game` ; classe commune `.bouton-or` pour Réglages (album) et Fermer.
+e2e complet : 711 passed, 10 skipped (avant correction du point 4) ; album.spec et screens.spec rejoués après : 205 passed ; captures 13b/13c vérifiées (iphone-se, mac, iphone-15-paysage).
 
 ## Relecture
-_(verdict du relecteur, avec la date)_
+2026-12-20 — relecteur — ✅ fusionnable, rien de bloquant ; les six corrections sont vérifiées. check OK (506 tests), e2e complet OK (633 passés, 10 ignorés).
+Mineurs, non corrigés :
+1. Plein écran en paysage, photo 4:3 et légende longue (environ 70 caractères) : « Fermer » passe sous l'image, en bas ou hors de l'écran. Toucher n'importe où ferme quand même la photo.
+2. Boîte pleine puis « Quitter la table » : le message R-53 disparaît du menu (antérieur à T-018 ; `showMenu(menuNote())`).
+3. Les tests de double toucher sur Oui et Fermer ne prouvent pas le verrou à eux seuls.
+4. Pas de verrou à l'ouverture des écrans : un double toucher peut atteindre un bouton de l'écran suivant (aucun achat possible).

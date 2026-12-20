@@ -1,13 +1,16 @@
-import { test } from '@playwright/test';
+import { type Page, test } from '@playwright/test';
+import type { GameState } from '../../src/logic/types';
 import {
   attendre,
   basculerMemo,
   CODE_TEST,
   idsWhere,
   ouvrir,
+  ouvrirAvecSauvegarde,
   ouvrirMenu,
   ouvrirReglages,
   roundForSeed,
+  sauvegardeTexte,
   servirPack,
   toucher,
 } from './aide';
@@ -172,4 +175,40 @@ test('@screens carte Sardine avec la photo du pack', async ({ page }, testInfo) 
   await page.locator('.card.sardine img.tete-photo').waitFor();
   await attendre(page, 'waitingTap');
   await page.screenshot({ path: chemin(testInfo.project.name, '12-sardine-photo.png') });
+});
+
+async function albumPour(page: Page, game: Partial<GameState>, avecCode: boolean): Promise<void> {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await servirPack(page);
+  await ouvrirAvecSauvegarde(
+    page,
+    SEED,
+    sauvegardeTexte(game, avecCode ? { packCode: CODE_TEST } : {}),
+  );
+  await page.locator('[data-action=album]').click();
+  await page.locator(avecCode ? '.album-grille' : '.album-note').waitFor({ timeout: 30_000 });
+}
+
+test('@screens album sans code', async ({ page }, testInfo) => {
+  await albumPour(page, {}, false);
+  await page.screenshot({ path: chemin(testInfo.project.name, '13a-album-sans-code.png') });
+});
+
+test('@screens album grille', async ({ page }, testInfo) => {
+  await albumPour(page, { coins: 300, album: ['p01'] }, true);
+  await page.locator('[data-photo=p01] img').waitFor();
+  await page.screenshot({ path: chemin(testInfo.project.name, '13b-album-grille.png') });
+});
+
+test('@screens album trop cher', async ({ page }, testInfo) => {
+  await albumPour(page, { coins: 50 }, true);
+  await page.screenshot({ path: chemin(testInfo.project.name, '13c-album-trop-cher.png') });
+});
+
+test('@screens album plein écran', async ({ page }, testInfo) => {
+  await albumPour(page, { coins: 300, album: ['p01'] }, true);
+  await page.locator('#app:not([data-verrou])').waitFor({ state: 'attached' });
+  await page.locator('[data-photo=p01] .album-vignette').click();
+  await attendre(page, 'photo');
+  await page.screenshot({ path: chemin(testInfo.project.name, '13d-album-plein-ecran.png') });
 });

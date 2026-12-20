@@ -1,3 +1,4 @@
+import { buyNextPhoto, nextPhoto } from '../logic/album';
 import {
   canStartRound,
   finalizeRound,
@@ -9,16 +10,18 @@ import {
 import { flip, quit, toggleMemo } from '../logic/round';
 import type { GameState, MemoMark, Rng, RoundState } from '../logic/types';
 import { play, scale, setFast, skip, tween, wait } from './anim';
-import { bark, unlockAudio } from './audio';
+import { bark, unlockAudio, unlockSound } from './audio';
 import { collectOfflineInfo, formatOfflineInfo, formatPackInfo } from './diagnostic';
 import { installInput } from './input';
 import { normalizeCode } from './pack';
 import { createPackStore, type PackResult, type PackStore } from './pack-store';
+import { type AlbumView, renderAlbum, renderPhotoViewer } from './render/album';
 import { dogHead, renderBoard, renderCard } from './render/board';
 import { renderDialog } from './render/dialog';
 import { renderActions, renderHud, renderMessage, updateHud, updateMemoPanel } from './render/hud';
 import { renderCodeSection, renderMenu, renderScreen } from './render/menu';
 import {
+  buyQuestion,
   firstCardMessage,
   leaveTableQuestion,
   levelChangeMessages,
@@ -32,9 +35,17 @@ import {
   wonPayoutMessage,
 } from './texts.fr';
 
-export type Phase = 'menu' | 'screen' | 'dialog' | 'playing' | 'flipping' | 'ending' | 'waitingTap';
+export type Phase =
+  | 'menu'
+  | 'screen'
+  | 'photo'
+  | 'dialog'
+  | 'playing'
+  | 'flipping'
+  | 'ending'
+  | 'waitingTap';
 
-export type DialogKind = 'quit' | 'play' | 'leave';
+export type DialogKind = 'quit' | 'play' | 'leave' | 'buy';
 
 export interface Controller {
   game(): GameState;
@@ -74,6 +85,8 @@ const CASH_MS = 1500;
 const REVEAL_MS = 600;
 const REVEAL_SPREAD_MS = 350;
 const LEVEL_MS = 1200;
+/** Animation de déblocage d'une photo (R-112). */
+const UNLOCK_MS = 600;
 /** Anti-rebond des touchers de carte (durée réelle, indépendante des animations réduites). */
 const LOCK_MS = 350;
 /** Durée de l'animation de refus (R-81). */
@@ -96,6 +109,10 @@ export function createController(
   let changingCode = false;
   let packError = '';
   let packStatus: 'absent' | 'loaded' | 'unavailable' = 'absent';
+  /** R-112 : vrai pendant l'animation de déblocage (entrées ignorées, CL-19). */
+  let unlocking = false;
+  /** Écran d'où l'on a ouvert Réglages : Retour y ramène (R-114). */
+  let settingsFrom: 'menu' | 'album' = 'menu';
   let bravoSeen = false; // « une seule fois par session » : jamais sauvegardé.
   /** Ce que le bandeau montre : niveau et total ne bougent qu'après l'encaissement visuel. */
   const shown = { level: game.level, total: game.coins, payout: 0 };
@@ -201,6 +218,70 @@ export function createController(
     options.onMenu?.();
   }
 
+  /** R-53 : la boîte pleine reste signalée au retour sur le menu. */
+  const menuNote = (): string => (canStartRound(game) ? '' : messages.boxFull);
+
+  /** R-114, R-126 : l'album montre les photos, ou la raison pour laquelle il n'y en a pas. */
+  function albumView(): AlbumView {
+    const content = pack.content();
+    if (content) return { kind: 'ready', content };
+    if (packBusy) return { kind: 'checking' };
+    if (packStatus === 'unavailable') return { kind: 'unavailable' };
+    return { kind: 'noCode' };
+  }
+
+  function showAlbum(): void {
+    phase = 'screen';
+    options.onLeaveMenu?.();
+    root.replaceChildren(renderAlbum(game, albumView()));
+  }
+
+  function refreshAlbumNow(): void {
+    root.querySelector('.album')?.replaceWith(renderAlbum(game, albumView()));
+  }
+
+  /** Redessine l'album s'il est affiché (pack chargé entre-temps). Jamais pendant un dialogue. */
+  function refreshAlbum(): void {
+    if (phase === 'screen' && !unlocking) refreshAlbumNow();
+  }
+
+  /** R-112 : achat confirmé. Sauvegarde avant l'animation (R-55), entrées bloquées pendant. */
+  async function confirmBuy(): Promise<void> {
+    const photos = pack.content()?.photos;
+    if (!photos) return;
+    const before = nextPhoto(photos, game.album);
+    const next = buyNextPhoto(game, photos);
+    if (next === game || !before) return;
+    game = next;
+    options.onGameChange?.(game);
+    unlocking = true;
+    setFast(false);
+    try {
+      refreshAlbumNow();
+      const thumb = root.querySelector<HTMLElement>(`[data-photo="${before.id}"] .album-vignette`);
+      unlockSound();
+      if (thumb) await play(thumb, 'debloque', UNLOCK_MS);
+    } finally {
+      unlocking = false;
+      lockInput();
+    }
+  }
+
+  /** R-113 : photo débloquée en plein écran. */
+  function openPhoto(id: string): void {
+    const photo = pack.content()?.photos.find((p) => p.id === id);
+    if (!photo || !game.album.includes(id)) return;
+    lockInput();
+    phase = 'photo';
+    root.append(renderPhotoViewer(photo));
+  }
+
+  function closePhoto(): void {
+    root.querySelector('.photo-plein')?.remove();
+    phase = 'screen';
+    lockInput();
+  }
+
   function showScreen(title: string, version?: string): void {
     phase = 'screen';
     changingCode = false;
@@ -247,6 +328,7 @@ export function createController(
       existing.dataset.etat = next.dataset.etat ?? '';
     }
     refreshPackLine();
+    refreshAlbum();
   }
 
   /** T-017 (provisoire) : ligne « pack : … » du diagnostic. */
@@ -515,7 +597,7 @@ export function createController(
     if (kind === 'play') {
       if (!yes) {
         lockInput();
-        showMenu();
+        showMenu(menuNote());
         return;
       }
       closeDialog();
@@ -524,7 +606,9 @@ export function createController(
     }
     closeDialog();
     if (!yes) return;
-    if (kind === 'quit') {
+    if (kind === 'buy') {
+      void confirmBuy();
+    } else if (kind === 'quit') {
       void confirmQuit();
     } else if (kind === 'leave') {
       game = leaveTable(game);
@@ -537,10 +621,12 @@ export function createController(
     if (name === 'play') {
       if (canStartRound(game)) startNewRound();
       else showMenu(messages.boxFull);
-    } else if (name === 'album') showScreen(texts.album);
+    } else if (name === 'album') showAlbum();
     else if (name === 'infos') showScreen(texts.infos);
-    else if (name === 'settings') showScreen(texts.settings, __APP_VERSION__);
-    else if (name === 'leave-table') openDialog('leave', leaveTableQuestion);
+    else if (name === 'settings') {
+      settingsFrom = 'menu';
+      showScreen(texts.settings, __APP_VERSION__);
+    } else if (name === 'leave-table') openDialog('leave', leaveTableQuestion);
   }
 
   installInput(root, {
@@ -559,8 +645,24 @@ export function createController(
         if ((name === 'yes' || name === 'no') && !locked()) answer(name === 'yes');
       } else if (phase === 'menu') {
         if (!locked()) menuAction(name);
+      } else if (phase === 'photo') {
+        if (name === 'close-photo' && !locked()) closePhoto();
       } else if (phase === 'screen') {
-        if (name === 'back') showMenu();
+        if (unlocking || locked()) return;
+        if (name === 'back') {
+          const from = settingsFrom;
+          settingsFrom = 'menu';
+          if (from === 'album') showAlbum();
+          else showMenu(menuNote());
+        } else if (name === 'settings') {
+          settingsFrom = 'album';
+          showScreen(texts.settings, __APP_VERSION__);
+        } else if (name === 'buy') {
+          const photos = pack.content()?.photos;
+          const next = photos ? nextPhoto(photos, game.album) : null;
+          if (photos && next && buyNextPhoto(game, photos) !== game)
+            openDialog('buy', buyQuestion(next.price));
+        } else if (name.startsWith('photo-')) openPhoto(name.slice(6));
         else if (name === 'submit-code') submitCode();
         else if (name === 'change-code') {
           packError = '';
@@ -582,7 +684,9 @@ export function createController(
       }
     },
     onElsewhere() {
-      if (phase === 'ending') skip();
+      if (phase === 'photo') {
+        if (!locked()) closePhoto();
+      } else if (phase === 'ending') skip();
       else if (phase === 'waitingTap') void afterRound();
     },
   });

@@ -2,7 +2,7 @@ import { formatCoins } from '../format';
 import { packTexts, playButtonLabel, texts, versionLabel } from '../texts.fr';
 import { dogHead } from './board';
 
-export type ScreenName = 'album' | 'infos' | 'settings';
+export type ScreenName = 'infos' | 'settings';
 
 function button(action: string, label: string): HTMLButtonElement {
   const b = document.createElement('button');
@@ -100,7 +100,7 @@ export function renderCodeSection(state: CodeSectionState): HTMLElement {
   return section;
 }
 
-/** Écran provisoire (Album, Infos, Réglages) : un titre, une phrase et Retour. */
+/** Écran provisoire (Infos, Réglages) : un titre, une phrase et Retour. */
 export function renderScreen(
   title: string,
   version?: string,
