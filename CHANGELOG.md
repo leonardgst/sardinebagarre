@@ -1,6 +1,9 @@
 # Journal des versions
 
-## v1.0.0-rc.2 — 2026-12-20
+## v1.0.0-rc.3 — 2026-12-20
+- Longs messages : texte plus petit dès 56 caractères, pour ne jamais être coupé sur iPhone SE.
+
+## v1.0.0-rc.2 — 2026-12-20 (non publiée : tests refusés par la CI)
 - Longs messages jamais coupés : au-delà de 70 caractères, texte plus petit sur trois lignes, sans déplacer le plateau.
 
 ## v1.0.0-rc.1 — 2026-12-20 (non publiée : tests refusés par la CI)
