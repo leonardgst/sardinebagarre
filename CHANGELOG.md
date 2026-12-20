@@ -1,5 +1,12 @@
 # Journal des versions
 
+## v0.8.0 — 2026-12-20
+- Écran Album : toutes les photos du pack dans l'ordre, les verrouillées sans aperçu.
+- Achat de la photo suivante avec les jetons : confirmation, animation et son de déblocage, sauvegarde immédiate.
+- Photo débloquée en plein écran avec sa légende.
+- Sans code secret, l'album invite à le saisir dans Réglages.
+- Boîte pleine : le message reste affiché au retour sur le menu.
+
 ## v0.7.1 — 2026-12-19
 - Premier pack personnel chiffré publié (`pack/pack.bin`) : tête de Sardine, photos de l'album, message de bienvenue et messages de Sardine.
 - Test e2e R-101 isolé du pack réel (il simule un pack absent).
