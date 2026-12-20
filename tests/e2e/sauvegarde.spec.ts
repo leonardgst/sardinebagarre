@@ -2,7 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { initialGame } from '../../src/logic/game';
 import { formatCoins } from '../../src/ui/format';
 import { SAVE_KEY } from '../../src/ui/storage';
-import { messages, wonPayoutMessage } from '../../src/ui/texts.fr';
+import { boxFullMessage, wonPayoutMessage } from '../../src/ui/texts.fr';
 import {
   attendre,
   idsWhere,
@@ -230,10 +230,10 @@ test('R-53 boîte pleine au lancement', async ({ page }) => {
   const erreurs = surveillerErreurs(page);
   await ouvrirAvecSauvegarde(page, SEED, sauvegardeTexte({ level: 3, coins: 50_000 }));
   await verifierMenu(page, 3, 50_000);
-  await expect(page.locator('.menu-message')).toHaveText(messages.boxFull);
+  await expect(page.locator('.menu-message')).toHaveText(boxFullMessage(true));
   await page.locator('[data-action=play]').click();
   await expect(page.locator('.board')).toHaveCount(0);
-  await expect(page.locator('.menu-message')).toHaveText(messages.boxFull);
+  await expect(page.locator('.menu-message')).toHaveText(boxFullMessage(true));
   expect(erreurs).toEqual([]);
 });
 

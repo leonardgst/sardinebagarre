@@ -231,3 +231,24 @@ test('UI-05 Plus tard visible sans défiler (formulaire et erreur)', async ({ pa
   await expect(plusTard).toBeInViewport({ ratio: 1 });
   expect(await page.locator('.bienvenue').evaluate((e) => e.scrollTop)).toBe(0);
 });
+
+test('UI-05 paysage, message de 900 caractères : le haut reste accessible', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await servirPack(page);
+  await lancer(page);
+  await saisir(page, CODE_TEST);
+  await expect(page.locator('.code-bienvenue')).toHaveText(WELCOME, { timeout: 30_000 });
+  await page.locator('.code-bienvenue').evaluate((e) => {
+    e.textContent = `${'Un long message pour Sardine. '.repeat(30).slice(0, 900)}`;
+  });
+  const mesures = await page.locator('.bienvenue').evaluate((e) => {
+    e.scrollTop = 0;
+    const haut = e.getBoundingClientRect().top;
+    const tops = [...e.children].map((c) => c.getBoundingClientRect().top - haut);
+    return { hauteur: e.scrollHeight - e.clientHeight, plusHaut: Math.min(...tops) };
+  });
+  expect(mesures.hauteur).toBeGreaterThan(0); // le message déborde bien
+  expect(mesures.plusHaut).toBeGreaterThanOrEqual(-1);
+  await page.locator('[data-action=start]').scrollIntoViewIfNeeded();
+  await expect(page.locator('[data-action=start]')).toBeInViewport();
+});

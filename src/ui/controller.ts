@@ -29,6 +29,7 @@ import {
   welcomeButton,
 } from './render/menu';
 import {
+  boxFullMessage,
   buyQuestion,
   firstCardMessage,
   infosOrder,
@@ -134,6 +135,8 @@ export function createController(
   let onWelcome = false;
   let packError = '';
   let packStatus: 'absent' | 'loaded' | 'unavailable' = 'absent';
+  /** Code du lancement, gardé en mémoire (jamais affiché ni journalisé) pour réessayer si le pack était indisponible. */
+  let launchCode: string | null = null;
   /** R-112 : vrai pendant l'animation de déblocage (entrées ignorées, CL-19). */
   let unlocking = false;
   /** Écran d'où l'on a ouvert Réglages : Retour y ramène (R-114). */
@@ -261,7 +264,13 @@ export function createController(
   }
 
   /** R-53 : la boîte pleine reste signalée au retour sur le menu. */
-  const menuNote = (): string => (canStartRound(game) ? '' : messages.boxFull);
+  const menuNote = (): string => (canStartRound(game) ? '' : boxFullNote());
+
+  /** CL-14 : invite à l'album s'il reste une photo à débloquer, ou si le pack n'est pas chargé. */
+  function boxFullNote(): string {
+    const photos = pack.content()?.photos;
+    return boxFullMessage(photos ? nextPhoto(photos, game.album) !== null : true);
+  }
 
   /** R-114, R-126 : l'album montre les photos, ou la raison pour laquelle il n'y en a pas. */
   function albumView(): AlbumView {
@@ -276,6 +285,7 @@ export function createController(
     phase = 'screen';
     options.onLeaveMenu?.();
     root.replaceChildren(renderAlbum(game, albumView()));
+    retryPack();
   }
 
   function refreshAlbumNow(): void {
@@ -331,6 +341,13 @@ export function createController(
     packError = '';
     options.onLeaveMenu?.();
     root.replaceChildren(renderSettings(__APP_VERSION__, codeSection(), soundOn));
+    retryPack();
+  }
+
+  /** R-126 : pack indisponible au lancement → une seule nouvelle tentative à l'ouverture de l'écran. */
+  function retryPack(): void {
+    if (packStatus !== 'unavailable' || launchCode === null || packBusy) return;
+    void checkCode(launchCode, true);
   }
 
   /** UI-03 : Infos s'ouvre sur « Comment jouer ». */
@@ -395,11 +412,13 @@ export function createController(
   /** R-124 : une seule vérification à la fois ; le résultat est appliqué même si l'écran est quitté. */
   async function checkCode(code: string, fromLaunch: boolean): Promise<PackResult> {
     if (packBusy) return 'empty';
+    if (fromLaunch) launchCode = code;
     packBusy = true;
     packError = '';
     refreshCodeSection();
     const result = await pack.load(code);
     packBusy = false;
+    if (result !== 'unavailable') launchCode = null; // accepté ou refusé : plus de nouvel essai.
     if (result === 'ok') {
       changingCode = false;
       packStatus = 'loaded';
@@ -606,7 +625,7 @@ export function createController(
   function startNewRound(): void {
     const next = startRound(game, rngs.board);
     if (!next) {
-      showMenu(messages.boxFull);
+      showMenu(boxFullNote());
       return;
     }
     options.onLeaveMenu?.();
@@ -638,7 +657,7 @@ export function createController(
     refreshHud();
     if (lines.length > 0)
       await showBanner(lines, extra === null ? LEVEL_MS : LEVEL_MS_PRIVATE, 'bandeau-niveau');
-    if (!canStartRound(game)) showMenu(messages.boxFull);
+    if (!canStartRound(game)) showMenu(boxFullNote());
     else {
       setMessage('');
       openDialog('play', playQuestion(game.level));
@@ -673,7 +692,7 @@ export function createController(
   function menuAction(name: string): void {
     if (name === 'play') {
       if (canStartRound(game)) startNewRound();
-      else showMenu(messages.boxFull);
+      else showMenu(boxFullNote());
     } else if (name === 'album') showAlbum();
     else if (name === 'infos') showInfos();
     else if (name === 'settings') {
@@ -703,6 +722,7 @@ export function createController(
       } else if (phase === 'screen') {
         if (unlocking || locked()) return;
         if (name === 'back') {
+          lockInput(); // double toucher : le second ne doit pas atteindre l'écran d'arrivée.
           const from = settingsFrom;
           settingsFrom = 'menu';
           if (from === 'album') showAlbum();
@@ -762,7 +782,7 @@ export function createController(
 
   // R-53 : boîte pleine dès le lancement.
   if (options.welcomeSeen === false) showWelcome();
-  else showMenu(canStartRound(game) ? '' : messages.boxFull);
+  else showMenu(menuNote());
 
   return {
     game: () => game,

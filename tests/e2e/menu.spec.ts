@@ -2,9 +2,10 @@ import { expect, test } from '@playwright/test';
 import { initialGame } from '../../src/logic/game';
 import type { GameState } from '../../src/logic/types';
 import { formatCoins } from '../../src/ui/format';
-import { messages, texts } from '../../src/ui/texts.fr';
+import { boxFullMessage, texts } from '../../src/ui/texts.fr';
 import {
   attendre,
+  attendreDeverrouille,
   CODE_TEST,
   ouvrirAvecSauvegarde,
   ouvrirMenu,
@@ -62,6 +63,7 @@ test('UI-01 Album, Infos, Réglages puis Retour', async ({ page }) => {
     await page.getByRole('button', { name: 'Retour' }).click();
     await attendre(page, 'menu');
     await expect(page.locator('.menu h1')).toBeVisible();
+    await attendreDeverrouille(page);
   }
 });
 
@@ -121,7 +123,7 @@ test('R-53 CL-14 boîte pleine : Jouer affiche le message et reste au menu', asy
   await ouvrirMenu(page, SEED, true);
   await page.evaluate((g) => window.__sb?.setGame(g), jeu({ coins: 50000 }));
   await page.locator('[data-action=play]').click();
-  await expect(page.locator('.menu-message')).toHaveText(messages.boxFull);
+  await expect(page.locator('.menu-message')).toHaveText(boxFullMessage(true));
   expect(await page.evaluate(() => window.__sb?.phase())).toBe('menu');
   await expect(page.locator('.board')).toHaveCount(0);
 });
@@ -133,7 +135,7 @@ test('R-53 Quitter la table, boîte pleine : le message est conservé', async ({
   await repondre(page, 'yes');
   await attendre(page, 'menu');
   await expect(page.locator('.menu-niveau')).toHaveText('Niveau 1');
-  await expect(page.locator('.menu-message')).toHaveText(messages.boxFull);
+  await expect(page.locator('.menu-message')).toHaveText(boxFullMessage(true));
 });
 
 test('UI-01 tête dessinée sans pack, photo avec pack (même taille)', async ({ page }) => {

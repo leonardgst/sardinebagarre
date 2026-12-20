@@ -2,7 +2,7 @@
 
 | Champ | Valeur |
 |---|---|
-| Statut | implémentée, en attente de relecture |
+| Statut | terminée (recette iPhone à faire) |
 | Étape du plan | 4.2 (Infos, son), 4.5 (bouton muet) |
 | Branche | `t-020-infos-et-son` (depuis T-019) |
 | Estimation | S |
@@ -67,7 +67,7 @@ La joueuse trouve dans Infos trois pages courtes d'aide, et peut couper tous les
 
 ## Critères d'acceptation
 - [x] `npm run check` et `npm run build` passent
-- [ ] Suite e2e complète verte (non rejouée ici : à faire à la revue générale ; specs nouveaux et modifiés verts sur les 5 profils)
+- [x] Suite e2e complète verte (revue générale : 965 passés, 10 ignorés, 0 échec après correction de `screens.spec.ts`)
 - [x] `grep -rn "Bientôt" src` ne renvoie rien
 - [x] Captures ouvertes : les trois pages et Réglages (ouvertes : iphone-se, iphone-15-paysage, mac ; générées sur les 5 profils)
 
@@ -105,4 +105,12 @@ _(remplies par le codeur s'il bloque ; l'humain ou Opus répond ici)_
 7. `lockInput()` à la sortie des écrans par Retour (double toucher).
 8. Commentaire de `render/hud.ts` : deux lignes de message.
 
-Pour la carte cadeau : installer l'app **avant** d'entrer le code (R-103, stockage séparé de Safari).
+**Corrections de la revue générale (points 2 à 8)** — 2026-12-20, codeur
+- 2 : `align-content`/`justify-content: safe center` sur la bienvenue (paysage) et `.photo-plein` ; tests paysage à 900 caractères (bienvenue, légende) ; capture `14c-bienvenue-long.png` ouverte (haut visible : « Code accepté »).
+- 3 : le code du lancement est gardé en mémoire (`launchCode`, jamais affiché ni journalisé) ; une seule nouvelle tentative `checkCode(code, true)` à l'ouverture de l'album ou de Réglages si le pack était indisponible ; effacé dès que le résultat n'est plus « indisponible ». Refus au rechargement : code oublié, sans erreur affichée (comme au lancement). Tests « 404 puis 200 » (album et Réglages, 2 requêtes exactement).
+- 4 : 2 tests e2e avec faux `AudioContext` (son activé : sources > 0 ; coupé puis rechargé : 0).
+- 5 : `boxFullMessage(photoLeft)` ; invitation ajoutée si une photo reste ou si le pack n'est pas chargé ; tests e2e adaptés et un test « toutes les photos débloquées → message seul » ; test unitaire.
+- 6 : texte du mémo corrigé (test unitaire).
+- 7 : `lockInput()` au Retour ; test du verrou immédiat (Infos, Réglages, album, Réglages depuis l'album) ; `attendreDeverrouille` ajouté dans `aide.ts` et utilisé dans `menu`, `pack`, `album` et `screens` après Retour.
+- 8 : commentaire de `render/hud.ts`.
+Écarts : texts et code des points 5 et 6 écrits avant leurs tests unitaires (déjà verts) ; les tests du point 4 passaient d'emblée (test seul, aucun code à changer). Non vérifié : `safe center` sur un vrai iPhone, son réel. : installer l'app **avant** d'entrer le code (R-103, stockage séparé de Safari).

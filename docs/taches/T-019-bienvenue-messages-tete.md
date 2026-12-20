@@ -2,7 +2,7 @@
 
 | Champ | Valeur |
 |---|---|
-| Statut | implémentée, en attente de relecture |
+| Statut | terminée (recette iPhone à faire) |
 | Étape du plan | 4.2 (partie Bienvenue), 4.3, R-90, retrait de T-015 |
 | Branche | `t-019-bienvenue-messages-tete` (déjà créée) |
 | Estimation | M, groupée à la demande de l'humain |

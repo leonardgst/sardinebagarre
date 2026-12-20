@@ -40,6 +40,10 @@ export async function repondre(page: Page, reponse: 'yes' | 'no'): Promise<void>
   await page.locator('#app:not([data-verrou])').waitFor({ state: 'attached' });
 }
 
+/** Attend la fin du verrou anti-rebond (après Retour, un dialogue, etc.). */
+export const attendreDeverrouille = (page: Page) =>
+  page.locator('#app:not([data-verrou])').waitFor({ state: 'attached' });
+
 export const attendre = (page: Page, phase: string) =>
   page.waitForFunction((p) => window.__sb?.phase() === p, phase);
 

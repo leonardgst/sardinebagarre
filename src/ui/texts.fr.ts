@@ -127,7 +127,14 @@ export const messages = {
   tapToContinue: "Touche l'écran pour continuer.",
   boxFull: 'Ta boîte à jetons est pleine (50 000). Tu ne peux plus en gagner.',
   bravo: 'Bravo ! Tu peux gagner encore plus de jetons.',
+  /** R-53, CL-14 : suite du message de la boîte pleine quand une photo reste à débloquer. */
+  boxFullAlbum: "Débloque une photo dans l'album pour rejouer.",
 } as const;
+
+/** R-53 : boîte pleine ; on invite à l'album seulement s'il reste une photo à débloquer (ou si le pack n'est pas chargé). */
+export function boxFullMessage(photoLeft: boolean): string {
+  return photoLeft ? `${messages.boxFull} ${messages.boxFullAlbum}` : messages.boxFull;
+}
 
 /** Tire un message dans une liste avec le générateur de décor. */
 export function pickMessage(list: readonly string[], rng: () => number): string {
@@ -208,7 +215,7 @@ export const infosPages: Readonly<
     paragraphs: [
       "Touche « Mémo », puis une carte, et note ce qu'elle cache peut-être : S pour Sardine, 1, 2 ou 3.",
       "Touche encore une marque pour l'effacer.",
-      "Touche « Fermer » pour recommencer à retourner des cartes. Tes marques restent affichées jusqu'à la fin de la partie.",
+      "Touche « Fermer » pour recommencer à retourner des cartes. Tes marques restent affichées tant que la carte n'est pas retournée.",
     ],
   },
 };

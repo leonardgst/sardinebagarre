@@ -24,8 +24,8 @@
 | T-016 | Fabriquer et lire le pack chiffré (sans interface) | terminée |
 | T-017 | Brancher le pack chiffré dans le jeu | terminée (v0.7.0, recette avec le vrai pack OK en v0.7.1) |
 | T-018 | Afficher l'album et acheter les photos | terminée (v0.8.0, recette iPhone à faire) |
-| T-019 | Bienvenue, messages, tête de Sardine sur le menu, retrait du diagnostic | planifiée |
-| T-020 | Pages Infos et bouton du son | planifiée |
+| T-019 | Bienvenue, messages, tête de Sardine sur le menu, retrait du diagnostic | terminée (recette iPhone à faire) |
+| T-020 | Pages Infos et bouton du son | terminée (recette iPhone à faire) |
 
 ## Questions ouvertes
 _(aucune)_
@@ -172,3 +172,4 @@ _(aucune)_
 - 2026-12-20 — Opus — T-020 planifiée (UI-03, son de UI-04).
 - 2026-12-20 — codeur — T-019 : corrections de relecture (10 points : message de suspense effacé, message sur 2 lignes réservées, retours à la ligne du code, erreur de code effacée ou affichée au relancement, tête remplacée derrière un dialogue, bienvenue en paysage sur deux colonnes, `ouvrirAvecSauvegarde` explicite, 7 tests ajoutés) ; check OK.
 - 2026-12-20 — codeur — T-020 : trois pages Infos (onglets) et bouton du son dans Réglages (sauvegardé, aucun son coupé) ; 3 tests unitaires, 6 e2e, captures 17a à 17d ; check et build OK. Reste : relecture, e2e complet à la revue générale, recette iPhone (son).
+- 2026-12-20 — codeur — Revue générale (T-019, T-020) : points 2 à 8 corrigés (`safe center`, pack rechargé à l'ouverture de l'album ou de Réglages, test du son avec faux `AudioContext`, invitation à l'album sur la boîte pleine, texte du mémo, verrou au Retour, commentaire du HUD) ; check OK, e2e complet 965 passés / 10 ignorés après correction d'un test d'écran. Reste : recette iPhone (son, `safe center`).

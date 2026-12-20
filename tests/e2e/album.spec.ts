@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
 import type { GameState } from '../../src/logic/types';
 import { formatCoins } from '../../src/ui/format';
-import { messages, packTexts, texts } from '../../src/ui/texts.fr';
+import { boxFullMessage, messages, packTexts, texts } from '../../src/ui/texts.fr';
 import {
   attendre,
   CODE_TEST,
@@ -340,7 +342,8 @@ test('R-53 CL-14 boîte pleine : achat, retour, plus de message, Jouer fonctionn
 }) => {
   await ouvrirAlbum(page, { coins: 50000 });
   await page.locator('[data-action=back]').click();
-  await expect(page.locator('.menu-message')).toHaveText(messages.boxFull);
+  await expect(page.locator('.menu-message')).toHaveText(boxFullMessage(true));
+  await attendreVerrou(page);
   await page.locator('[data-action=album]').click();
   await grillePrete(page);
   await acheter(page);
@@ -357,10 +360,10 @@ test('R-53 CL-14 boîte pleine : achat, retour, plus de message, Jouer fonctionn
 test('R-53 boîte pleine : le message reste au retour d un écran', async ({ page }) => {
   await servirPack(page);
   await ouvrirAvecSauvegarde(page, SEED, sauvegardeTexte({ coins: 50000 }));
-  await expect(page.locator('.menu-message')).toHaveText(messages.boxFull);
+  await expect(page.locator('.menu-message')).toHaveText(boxFullMessage(true));
   await ouvrirReglages(page);
   await page.locator('[data-action=back]').click();
-  await expect(page.locator('.menu-message')).toHaveText(messages.boxFull);
+  await expect(page.locator('.menu-message')).toHaveText(boxFullMessage(true));
 });
 
 test('R-113 paysage : Fermer visible avec une légende de 70 caractères', async ({ page }) => {
@@ -390,4 +393,79 @@ test('R-113 paysage : Fermer visible avec une légende de 70 caractères', async
   const legende = await page.locator('.photo-legende').boundingBox();
   if (!legende) throw new Error('légende introuvable');
   expect(legende.y + legende.height).toBeLessThanOrEqual(bouton.y + 1);
+});
+
+test('R-53 CL-14 boîte pleine, toutes les photos débloquées : message seul, sans invitation', async ({
+  page,
+}) => {
+  await servirPack(page);
+  await ouvrirAvecSauvegarde(
+    page,
+    SEED,
+    sauvegardeTexte({ coins: 50000, album: ['p01', 'p02', 'p03'] }, { packCode: CODE_TEST }),
+  );
+  await expect(page.locator('.menu-message')).toHaveText(boxFullMessage(true)); // pack pas encore chargé
+  await expect(page.locator('img.menu-chien')).toHaveAttribute('src', /^blob:/, {
+    timeout: 30_000,
+  });
+  await page.locator('#app:not([data-verrou])').waitFor({ state: 'attached' });
+  await page.locator('[data-action=play]').click();
+  await expect(page.locator('.menu-message')).toHaveText(messages.boxFull);
+});
+
+test('R-126 pack indisponible au lancement : rechargé à l’ouverture de l’album (404 puis 200)', async ({
+  page,
+}) => {
+  let reponses = 0;
+  const octets = readFileSync(join(import.meta.dirname, '..', 'fixtures', 'pack-test.bin'));
+  await page.route('**/pack/pack.bin', async (route) => {
+    reponses += 1;
+    if (reponses === 1) await route.fulfill({ status: 404, body: 'absent' });
+    else await route.fulfill({ status: 200, body: octets });
+  });
+  await ouvrirAvecSauvegarde(page, SEED, sauvegardeTexte({}, { packCode: CODE_TEST }));
+  await expect.poll(() => reponses, { timeout: 30_000 }).toBe(1);
+  await page.locator('#app:not([data-verrou])').waitFor({ state: 'attached' });
+  await page.locator('[data-action=album]').click();
+  await grillePrete(page);
+  expect(reponses).toBe(2); // une seule nouvelle tentative
+  expect((await lireSauvegarde(page))?.packCode).toBe(CODE_TEST);
+});
+
+test('R-126 pack indisponible au lancement : rechargé à l’ouverture de Réglages (404 puis 200)', async ({
+  page,
+}) => {
+  let reponses = 0;
+  const octets = readFileSync(join(import.meta.dirname, '..', 'fixtures', 'pack-test.bin'));
+  await page.route('**/pack/pack.bin', async (route) => {
+    reponses += 1;
+    if (reponses === 1) await route.fulfill({ status: 404, body: 'absent' });
+    else await route.fulfill({ status: 200, body: octets });
+  });
+  await ouvrirAvecSauvegarde(page, SEED, sauvegardeTexte({}, { packCode: CODE_TEST }));
+  await expect.poll(() => reponses, { timeout: 30_000 }).toBe(1);
+  await page.locator('#app:not([data-verrou])').waitFor({ state: 'attached' });
+  await ouvrirReglages(page);
+  await expect(page.locator('.code-etat')).toHaveText(packTexts.accepted, { timeout: 30_000 });
+  expect(reponses).toBe(2);
+});
+
+test('R-113 paysage : le haut de l’image reste accessible avec une légende de 900 caractères', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await ouvrirAlbum(page, { album: ['p01'] });
+  await grillePrete(page);
+  await attendreVerrou(page);
+  await page.locator('[data-photo=p01] .album-vignette').click();
+  await attendre(page, 'photo');
+  await page.locator('.photo-legende').evaluate((e) => {
+    e.textContent = 'Sardine à la plage. '.repeat(45);
+  });
+  const haut = await page.locator('.photo-plein').evaluate((e) => {
+    e.scrollTop = 0;
+    const base = e.getBoundingClientRect().top;
+    return Math.min(...[...e.children].map((c) => c.getBoundingClientRect().top - base));
+  });
+  expect(haut).toBeGreaterThanOrEqual(-1);
 });

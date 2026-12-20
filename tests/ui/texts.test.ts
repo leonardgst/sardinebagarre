@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  boxFullMessage,
   buyQuestion,
   coinsLabel,
+  infosPages,
   levelChangeMessages,
   messages,
   missingLabel,
@@ -63,5 +65,18 @@ describe('texts', () => {
   it('UI-60 R-90 listes publiques : 3 messages de victoire, suspense par défaut', () => {
     expect(messages.won).toHaveLength(3);
     expect(messages.suspense).toContain('Tu es sûr(e) de toi ?!');
+  });
+
+  it("R-53 CL-14 boîte pleine : l'invitation à l'album seulement s'il reste une photo", () => {
+    expect(boxFullMessage(true)).toBe(
+      "Ta boîte à jetons est pleine (50 000). Tu ne peux plus en gagner. Débloque une photo dans l'album pour rejouer.",
+    );
+    expect(boxFullMessage(false)).toBe(messages.boxFull);
+  });
+
+  it('UI-03 le mémo : les marques restent tant que la carte n’est pas retournée', () => {
+    expect(infosPages.memo.paragraphs[2]).toContain(
+      "Tes marques restent affichées tant que la carte n'est pas retournée.",
+    );
   });
 });

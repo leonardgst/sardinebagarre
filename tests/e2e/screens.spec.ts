@@ -169,6 +169,7 @@ test('@screens carte Sardine avec la photo du pack', async ({ page }, testInfo) 
   await page.locator('[data-action=submit-code]').click();
   await page.locator('[data-action=change-code]').waitFor();
   await page.locator('[data-action=back]').click();
+  await page.locator('#app:not([data-verrou])').waitFor({ state: 'attached' });
   await page.locator('[data-action=play]').click();
   await page.locator('.board').waitFor();
   await page.locator('#app:not([data-verrou])').waitFor({ state: 'attached' });
@@ -226,6 +227,11 @@ test.describe('@screens bienvenue', () => {
     await page.locator('[data-action=submit-code]').click();
     await page.locator('.code-bienvenue').waitFor({ timeout: 30_000 });
     await page.screenshot({ path: chemin(testInfo.project.name, '14b-bienvenue-message.png') });
+    // Message long : le haut reste visible, le reste défile.
+    await page.locator('.code-bienvenue').evaluate((e) => {
+      e.textContent = 'Un long message pour Sardine. '.repeat(30).slice(0, 900);
+    });
+    await page.screenshot({ path: chemin(testInfo.project.name, '14c-bienvenue-long.png') });
   });
 });
 

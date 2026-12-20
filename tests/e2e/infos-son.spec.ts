@@ -5,12 +5,15 @@ import { infosPages, soundLabel } from '../../src/ui/texts.fr';
 import {
   attendre,
   CODE_TEST,
+  idsWhere,
   lireSauvegarde,
   ouvrirAvecSauvegarde,
   ouvrirMenu,
   ouvrirReglages,
+  roundForSeed,
   sauvegardeTexte,
   surveillerErreurs,
+  toucher,
 } from './aide';
 
 const SEED = 42;
@@ -168,5 +171,113 @@ test('UI-04 Réglages depuis l’album : le son ne vide pas le code en cours de 
   await expect(page.locator('.code-champ')).toHaveValue('abc-def');
   await page.locator('#app:not([data-verrou])').waitFor({ state: 'attached' });
   await page.getByRole('button', { name: 'Retour' }).click();
+  await expect(page.locator('.album')).toBeVisible();
+});
+
+/** Faux AudioContext : compte les sources sonores créées (`window.__sources`). */
+async function installerFauxAudio(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __sources: number; AudioContext: unknown };
+    w.__sources = 0;
+    const noeud = () => {
+      const param = () => ({
+        value: 0,
+        setValueAtTime: () => {},
+        exponentialRampToValueAtTime: () => {},
+      });
+      const n: Record<string, unknown> = { connect: (x: unknown) => x, start() {}, stop() {} };
+      n.frequency = param();
+      n.gain = param();
+      n.Q = param();
+      return n;
+    };
+    class Faux {
+      state = 'running';
+      currentTime = 0;
+      sampleRate = 8000;
+      destination = {};
+      resume = () => Promise.resolve();
+      createBuffer = (_c: number, length: number) => ({
+        getChannelData: () => new Float32Array(length),
+      });
+      createBufferSource = () => {
+        w.__sources += 1;
+        return noeud();
+      };
+      createOscillator = () => {
+        w.__sources += 1;
+        return noeud();
+      };
+      createBiquadFilter = noeud;
+      createGain = noeud;
+    }
+    w.AudioContext = Faux;
+  });
+}
+
+/** Choisit le son dans Réglages, recharge, perd sur Sardine ; renvoie le nombre de sources créées. */
+async function sourcesApresSardine(page: Page, couper: boolean): Promise<number> {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await installerFauxAudio(page);
+  await ouvrirMenu(page, SEED, true);
+  if (couper) {
+    await ouvrirReglages(page);
+    await page.locator('[data-action=toggle-sound]').click();
+    await expect(page.locator('[data-action=toggle-sound]')).toHaveText(soundLabel(false));
+  }
+  await page.reload();
+  await page.locator('.menu').waitFor();
+  await page.locator('#app:not([data-verrou])').waitFor({ state: 'attached' });
+  await page.locator('[data-action=play]').click();
+  await page.locator('.board').waitFor();
+  await page.locator('#app:not([data-verrou])').waitFor({ state: 'attached' });
+  const [sardine] = idsWhere(roundForSeed(SEED), (v) => v === 'S');
+  if (sardine === undefined) throw new Error('plateau');
+  await toucher(page, sardine);
+  await attendre(page, 'waitingTap');
+  return page.evaluate(() => (window as unknown as { __sources: number }).__sources);
+}
+
+test('UI-04 son activé : Sardine crée des sources sonores (contre-épreuve)', async ({ page }) => {
+  expect(await sourcesApresSardine(page, false)).toBeGreaterThan(0);
+});
+
+test('UI-04 son coupé, après rechargement : Sardine ne crée aucune source sonore', async ({
+  page,
+}) => {
+  expect(await sourcesApresSardine(page, true)).toBe(0);
+});
+
+test('UI-03 Retour verrouille aussitôt les touchers (Infos, Réglages, album) : double toucher', async ({
+  page,
+}) => {
+  await ouvrirAvecSauvegarde(page, SEED, sauvegardeTexte({}));
+  const retourVerrouille = () =>
+    page.evaluate(() => {
+      document.querySelector<HTMLElement>('[data-action=back]')?.click();
+      return document.getElementById('app')?.dataset.verrou !== undefined;
+    });
+  const deverrouiller = () =>
+    page.locator('#app:not([data-verrou])').waitFor({ state: 'attached' });
+  for (const [ouvrir, ecran] of [
+    ['infos', '.infos'],
+    ['settings', '.ecran'],
+    ['album', '.album'],
+  ] as const) {
+    await page.locator(`[data-action=${ouvrir}]`).click();
+    await page.locator(ecran).waitFor();
+    await deverrouiller();
+    expect(await retourVerrouille()).toBe(true);
+    await attendre(page, 'menu');
+    await deverrouiller();
+  }
+  // Réglages ouvert depuis l'album : Retour ramène à l'album, verrouillé aussi.
+  await page.locator('[data-action=album]').click();
+  await page.locator('.album').waitFor();
+  await deverrouiller();
+  await page.locator('.album [data-action=settings]').click();
+  await page.locator('.code-secret').waitFor();
+  await deverrouiller();
+  expect(await retourVerrouille()).toBe(true);
   await expect(page.locator('.album')).toBeVisible();
 });
