@@ -2,7 +2,7 @@
 
 | Champ | Valeur |
 |---|---|
-| Statut | planifiée |
+| Statut | implémentée, en attente de relecture |
 | Étape du plan | 4.2 (partie Bienvenue), 4.3, R-90, retrait de T-015 |
 | Branche | `t-019-bienvenue-messages-tete` (déjà créée) |
 | Estimation | M, groupée à la demande de l'humain |
@@ -67,10 +67,10 @@ UI-01, UI-05, UI-43, UI-60, R-53, R-55, R-90, R-100, R-101, R-104, R-113, R-124,
 | `UI-04 Réglages sans diagnostic ni « Bientôt ici. »` | absents ; version présente |
 
 ## Critères d'acceptation
-- [ ] `npm run check` et `npm run build` passent ; `dist/sw.js` contient `pack/pack.bin`
-- [ ] Les nouveaux specs et les specs modifiés passent sur tous les profils ; signaler ce qui n'a pas été rejoué
-- [ ] `grep -rniE "diagnostic|registerError|offlineTexts" src` ne renvoie rien
-- [ ] Captures ajoutées et ouvertes : bienvenue (formulaire et message), menu avec photo, suspense, sur les 5 profils
+- [x] `npm run check` et `npm run build` passent ; `dist/sw.js` contient `pack/pack.bin`
+- [x] Les nouveaux specs et les specs modifiés passent sur tous les profils ; signaler ce qui n'a pas été rejoué
+- [x] `grep -rniE "diagnostic|registerError|offlineTexts" src` ne renvoie rien
+- [x] Captures ajoutées et ouvertes : bienvenue (formulaire et message), menu avec photo, suspense, sur les 5 profils
 
 ## Pièges connus
 - **Tous les e2e existants partent d'un stockage vide et attendent le menu.** Les faire partir d'une sauvegarde avec `welcomeSeen: true` (par exemple `storageState` par origine dans `playwright.config.ts`, avec les deux ports), et n'utiliser un stockage vide que dans les tests de bienvenue et ceux qui vérifient l'absence de sauvegarde. Ne pas ajouter de paramètre d'URL ni de contournement dans le code du jeu.
@@ -84,7 +84,22 @@ UI-01, UI-05, UI-43, UI-60, R-53, R-55, R-90, R-100, R-101, R-104, R-113, R-124,
 _(remplies par le codeur s'il bloque ; l'humain ou Opus répond ici)_
 
 ## Compte rendu
-_(rempli par le codeur)_
+**Fait**
+- Bienvenue (UI-05) : `renderWelcome`, options `welcomeSeen` / `onWelcomeSeen` du contrôleur, section de code réutilisée (libellé = invitation R-114, pas de « Changer le code »), « Plus tard » puis « Commencer ». Phase `screen`, `onLeaveMenu` appelé (R-104). Au relancement avec un code déjà accepté, le message du pack s'affiche directement.
+- Tête sur le menu (UI-01) : `headFigure` partagée (photo ronde ou tête dessinée, même classe et même cercle) ; pack chargé pendant le menu : seule la tête est remplacée, sans `onMenu`.
+- Messages (UI-60) : `PackStore.messagesFor(kind, base)` remplace `sardineMessages` ; `messages.won` (3) et `messages.suspense` (3) publics ; message privé de montée/descente ajouté en ligne de plus, bandeau de 2 s (durée d'animation du bandeau désormais celle de l'attente). Tirages avec `rngs.decor` uniquement.
+- Suspense (R-90) : `isSuspense` avant le retournement, message + `suspenseSound()` (3 notes graves, 0,6 s), attente de 700 ms avec `wait()`. Partie finalisée avant l'attente (R-55), phase `flipping` pendant l'attente (CL-19), rien n'est dévoilé.
+- Diagnostic T-015 retiré : `diagnostic.ts`, `register-error.ts`, leur test, textes, styles, `decryptMs` et `now`. Réglages : plus de ligne technique (la phrase « Bientôt ici. » n'y figurait déjà plus ; Infos la garde).
+- Défauts de T-018 : plein écran en paysage en grille (image à gauche, légende et « Fermer » à droite) ; « Quitter la table » boîte pleine : `showMenu(menuNote())`.
+- Tests e2e : sauvegarde de départ `welcomeSeen: true` par `storageState` (config, 2 ports), `sauvegardeTexte` avec `welcomeSeen: true` par défaut, `ouvrirAvecSauvegarde` passe la bienvenue si elle revient (sauvegarde illisible).
+
+**Résultats** : `npm run check` OK (501 tests unitaires), `npm run build` OK (`dist/sw.js` contient `pack/pack.bin`), e2e complet : 719 passés, 10 ignorés (14 échecs de la première passe, tous liés à la bienvenue ou au diagnostic, corrigés puis rejoués : 140 passés).
+
+**Tests** : `bienvenue.spec.ts` (8), `messages.spec.ts` (8), ajouts dans `menu.spec.ts` (3), `album.spec.ts` (1), `pwa.spec.ts` (remplacé), `sauvegarde.spec.ts` (adaptés), unitaires `pack-store` et `texts`.
+
+**Captures** : `test-results/screens/<profil>/14a-bienvenue.png`, `14b-bienvenue-message.png`, `15-menu-photo.png`, `16-suspense.png` (5 profils, ouvertes : iphone-se, iphone-15, iphone-15-paysage ; plein écran paysage 13d revérifié).
+
+**Écarts** : aucun choix hors fiche. Le jingle de suspense n'a pas pu être écouté (Playwright n'a pas de son).
 
 ## Relecture
 _(verdict du relecteur, avec la date)_

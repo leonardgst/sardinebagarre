@@ -362,3 +362,32 @@ test('R-53 boîte pleine : le message reste au retour d un écran', async ({ pag
   await page.locator('[data-action=back]').click();
   await expect(page.locator('.menu-message')).toHaveText(messages.boxFull);
 });
+
+test('R-113 paysage : Fermer visible avec une légende de 70 caractères', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await ouvrirAlbum(page, { album: ['p01'] });
+  await grillePrete(page);
+  await attendreVerrou(page);
+  await page.locator('[data-photo=p01] .album-vignette').click();
+  await attendre(page, 'photo');
+  const legende70 = 'Sardine à la plage '.repeat(4).slice(0, 70);
+  await page.locator('.photo-legende').evaluate((e, texte) => {
+    e.textContent = texte;
+  }, legende70);
+  const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
+  const bouton = await page.locator('[data-action=close-photo]').boundingBox();
+  const image = await page.locator('.photo-image').boundingBox();
+  if (!bouton || !image) throw new Error('éléments introuvables');
+  expect(bouton.x).toBeGreaterThanOrEqual(0);
+  expect(bouton.x + bouton.width).toBeLessThanOrEqual(width);
+  expect(bouton.y).toBeGreaterThanOrEqual(0);
+  // Marge de 21 px en bas : barre d'accueil de l'iPhone en paysage.
+  expect(bouton.y + bouton.height).toBeLessThanOrEqual(height - 21);
+  expect(image.y).toBeGreaterThanOrEqual(0);
+  expect(image.y + image.height).toBeLessThanOrEqual(height);
+  // Le bouton ne recouvre ni l'image ni la légende.
+  expect(bouton.x).toBeGreaterThanOrEqual(image.x + image.width - 1);
+  const legende = await page.locator('.photo-legende').boundingBox();
+  if (!legende) throw new Error('légende introuvable');
+  expect(legende.y + legende.height).toBeLessThanOrEqual(bouton.y + 1);
+});

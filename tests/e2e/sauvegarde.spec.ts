@@ -9,7 +9,7 @@ import {
   lireSauvegarde,
   ouvrir,
   ouvrirAvecSauvegarde,
-  ouvrirMenu,
+  passerBienvenue,
   repondre,
   roundForSeed,
   sauvegardeTexte,
@@ -47,12 +47,21 @@ async function toutRetourner(page: Page, game = initialGame()): Promise<void> {
   }
 }
 
-test('R-100 premier lancement : aucune sauvegarde, menu niveau 1, total 0', async ({ page }) => {
-  const erreurs = surveillerErreurs(page);
-  await ouvrirMenu(page, SEED, true);
-  await verifierMenu(page, 1, 0);
-  expect(await lireSauvegarde(page)).toBeNull();
-  expect(erreurs).toEqual([]);
+test.describe('premier lancement', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test('R-100 premier lancement : aucune sauvegarde écrite, menu niveau 1, total 0', async ({
+    page,
+  }) => {
+    const erreurs = surveillerErreurs(page);
+    await page.goto(`./?seed=${SEED}&debug=1`);
+    await page.locator('.bienvenue').waitFor();
+    expect(await lireSauvegarde(page)).toBeNull();
+    await page.locator('[data-action=later]').click();
+    await page.locator('.menu').waitFor();
+    await verifierMenu(page, 1, 0);
+    expect(erreurs).toEqual([]);
+  });
 });
 
 test("R-55 R-100 une défaite est sauvegardée avant l'animation", async ({ page }) => {
@@ -205,7 +214,8 @@ test('CL-22 stockage indisponible : le jeu tourne', async ({ page }) => {
     Storage.prototype.setItem = refuser;
   });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await ouvrirMenu(page, SEED, true);
+  await page.goto(`./?seed=${SEED}&debug=1`);
+  await passerBienvenue(page); // rien n'est lisible : la bienvenue s'affiche.
   await verifierMenu(page, 1, 0);
   await lancer(page);
   await toucher(page, sardineDe());

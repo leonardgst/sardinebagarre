@@ -39,6 +39,19 @@ export function dogHead(className: string): SVGSVGElement {
   return svg;
 }
 
+/**
+ * UI-01, UI-05 : tête de Sardine, ronde. Photo du pack (URL `blob:`) si elle est chargée,
+ * sinon la tête dessinée. Même classe, donc même taille et même cercle doré.
+ */
+export function headFigure(className: string, headUrl: string | null): HTMLElement | SVGSVGElement {
+  if (!headUrl) return dogHead(className);
+  const photo = el('img', `${className} tete-photo`);
+  photo.src = headUrl;
+  photo.alt = '';
+  photo.draggable = false;
+  return photo;
+}
+
 export interface CardOptions {
   readonly selected?: boolean;
   /** UI-14 : URL blob: de la tête de Sardine (pack) ; sinon la tête dessinée. */

@@ -180,7 +180,7 @@ test('R-126 code sauvegardé, pack indisponible : code gardé', async ({ page })
   await servirPack(page, '404');
   await ouvrirAvecSauvegarde(page, SEED, sauvegardeTexte({}, { packCode: CODE_TEST }));
   await ouvrirReglages(page);
-  await expect(page.locator('.ecran-pack')).toContainText('indisponible');
+  await expect(page.locator('.code-champ')).toBeVisible(); // pas de pack : le champ reste.
   expect((await lireSauvegarde(page))?.packCode).toBe(CODE_TEST);
 });
 

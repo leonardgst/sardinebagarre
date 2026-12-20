@@ -35,6 +35,11 @@ const controller = createController(root, rngs, {
     writeSave(save);
   },
   initialGame: save.game,
+  welcomeSeen: save.welcomeSeen,
+  onWelcomeSeen() {
+    save = { ...save, welcomeSeen: true };
+    writeSave(save);
+  },
   onMenu: gate.menuShown,
   onLeaveMenu: gate.gameStarted,
   onGameChange(game) {

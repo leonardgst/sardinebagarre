@@ -48,4 +48,20 @@ describe('texts', () => {
     expect(pickMessage(list, () => 0)).toBe(list[0]);
     expect(pickMessage(list, () => 0.99)).toBe(list[list.length - 1]);
   });
+
+  it("UI-60 montée et descente : le numéro du niveau reste, le message privé s'ajoute", () => {
+    expect(levelChangeMessages(1, 2, true, 'Hop !')).toEqual(['Niveau 2 atteint !', 'Hop !']);
+    expect(levelChangeMessages(1, 2, false, 'Hop !')).toEqual([
+      'Niveau 2 atteint !',
+      'Hop !',
+      messages.bravo,
+    ]);
+    expect(levelChangeMessages(4, 2, false, 'Zut')).toEqual(['Retour au niveau 2.', 'Zut']);
+    expect(levelChangeMessages(3, 3, false, 'Rien')).toEqual([]);
+  });
+
+  it('UI-60 R-90 listes publiques : 3 messages de victoire, suspense par défaut', () => {
+    expect(messages.won).toHaveLength(3);
+    expect(messages.suspense).toContain('Tu es sûr(e) de toi ?!');
+  });
 });

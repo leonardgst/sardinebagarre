@@ -53,6 +53,33 @@ export function bark(): void {
   }
 }
 
+/** R-90 : deux notes graves qui montent, un tremblement léger ; moins de 0,7 s. Même garde que `bark`. */
+export function suspenseSound(): void {
+  const audio = ctx;
+  if (audio?.state !== 'running') return;
+  try {
+    const start = audio.currentTime + 0.01;
+    for (const [i, freq] of [196, 233.08, 277.18].entries()) {
+      const t = start + i * 0.2;
+      const osc = audio.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, t);
+      const filter = audio.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 900;
+      const gain = audio.createGain();
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.25, t + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+      osc.connect(filter).connect(gain).connect(audio.destination);
+      osc.start(t);
+      osc.stop(t + 0.2);
+    }
+  } catch {
+    // Pas de son : sans importance.
+  }
+}
+
 /** R-112 : trois notes montantes (do, mi, sol), moins de 0,5 s. Même garde que `bark`. */
 export function unlockSound(): void {
   const audio = ctx;

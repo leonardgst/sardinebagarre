@@ -7,11 +7,10 @@ import {
   leaveTable,
   startRound,
 } from '../logic/game';
-import { flip, quit, toggleMemo } from '../logic/round';
+import { flip, isSuspense, quit, toggleMemo } from '../logic/round';
 import type { GameState, MemoMark, Rng, RoundState } from '../logic/types';
 import { play, scale, setFast, skip, tween, wait } from './anim';
-import { bark, unlockAudio, unlockSound } from './audio';
-import { collectOfflineInfo, formatOfflineInfo, formatPackInfo } from './diagnostic';
+import { bark, suspenseSound, unlockAudio, unlockSound } from './audio';
 import { installInput } from './input';
 import { normalizeCode } from './pack';
 import { createPackStore, type PackResult, type PackStore } from './pack-store';
@@ -19,7 +18,14 @@ import { type AlbumView, renderAlbum, renderPhotoViewer } from './render/album';
 import { dogHead, renderBoard, renderCard } from './render/board';
 import { renderDialog } from './render/dialog';
 import { renderActions, renderHud, renderMessage, updateHud, updateMemoPanel } from './render/hud';
-import { renderCodeSection, renderMenu, renderScreen } from './render/menu';
+import {
+  renderCodeSection,
+  renderMenu,
+  renderScreen,
+  renderWelcome,
+  replaceHead,
+  welcomeButton,
+} from './render/menu';
 import {
   buyQuestion,
   firstCardMessage,
@@ -32,6 +38,7 @@ import {
   playQuestion,
   quitQuestion,
   texts,
+  welcomeTexts,
   wonPayoutMessage,
 } from './texts.fr';
 
@@ -72,6 +79,10 @@ export interface ControllerOptions {
   onMenu?: () => void;
   /** R-104 : appelé quand le joueur quitte le menu (partie ou écran). */
   onLeaveMenu?: () => void;
+  /** UI-05 : l'écran de bienvenue a déjà été vu (par défaut oui : le menu s'affiche). */
+  welcomeSeen?: boolean;
+  /** UI-05 : « Plus tard » ou « Commencer ». À sauvegarder (`welcomeSeen`). */
+  onWelcomeSeen?: () => void;
   /** R-124 : contenu du pack (par défaut, un magasin vide qui charge `pack/pack.bin`). */
   pack?: PackStore;
   /** R-101, R-124 : code accepté (normalisé), ou `null` s'il ne marche plus. À sauvegarder. */
@@ -85,6 +96,10 @@ const CASH_MS = 1500;
 const REVEAL_MS = 600;
 const REVEAL_SPREAD_MS = 350;
 const LEVEL_MS = 1200;
+/** ADR-020 : bandeau de niveau avec un message privé en plus. */
+const LEVEL_MS_PRIVATE = 2000;
+/** R-90, ADR-020 : attente après le message de suspense, avant le retournement. */
+const SUSPENSE_MS = 700;
 /** Animation de déblocage d'une photo (R-112). */
 const UNLOCK_MS = 600;
 /** Anti-rebond des touchers de carte (durée réelle, indépendante des animations réduites). */
@@ -107,6 +122,8 @@ export function createController(
   let packBusy = false;
   /** « Changer le code » : le champ reste affiché même si un pack est déjà chargé. */
   let changingCode = false;
+  /** UI-05 : l'écran affiché est la bienvenue (et non Réglages). */
+  let onWelcome = false;
   let packError = '';
   let packStatus: 'absent' | 'loaded' | 'unavailable' = 'absent';
   /** R-112 : vrai pendant l'animation de déblocage (entrées ignorées, CL-19). */
@@ -214,8 +231,24 @@ export function createController(
     dialogKind = null;
     dialogEl = null;
     phase = 'menu';
-    root.replaceChildren(renderMenu(game.level, game.coins, note));
+    onWelcome = false;
+    root.replaceChildren(renderMenu(game.level, game.coins, note, headUrl()));
     options.onMenu?.();
+  }
+
+  /** UI-05 : bienvenue. Comme tout écran, elle retient les mises à jour de l'app (R-104). */
+  function showWelcome(): void {
+    phase = 'screen';
+    onWelcome = true;
+    changingCode = false;
+    options.onLeaveMenu?.();
+    root.replaceChildren(renderWelcome(headUrl(), codeSection(), pack.content() !== null));
+  }
+
+  function leaveWelcome(): void {
+    options.onWelcomeSeen?.();
+    lockInput();
+    showMenu(menuNote());
   }
 
   /** R-53 : la boîte pleine reste signalée au retour sur le menu. */
@@ -284,35 +317,20 @@ export function createController(
 
   function showScreen(title: string, version?: string): void {
     phase = 'screen';
+    onWelcome = false;
     changingCode = false;
     options.onLeaveMenu?.();
     const screen = renderScreen(title, version, version === undefined ? undefined : codeSection());
     root.replaceChildren(screen);
-    refreshPackLine();
-    const diag = screen.querySelector<HTMLElement>('.ecran-diagnostic');
-    if (diag) {
-      // T-015 (provisoire) : rempli après coup ; rien si l'écran a été quitté entre-temps.
-      void collectOfflineInfo()
-        .then((info) => {
-          if (!diag.isConnected) return;
-          diag.replaceChildren(
-            ...formatOfflineInfo(info).map((ligne) => {
-              const div = document.createElement('div');
-              div.textContent = ligne;
-              return div;
-            }),
-          );
-        })
-        .catch(() => {});
-    }
   }
 
   function codeSection(): HTMLElement {
     const content = pack.content();
-    if (packBusy) return renderCodeSection({ kind: 'checking' });
+    const options = onWelcome ? { label: welcomeTexts.invite, canChange: false } : {};
+    if (packBusy) return renderCodeSection({ kind: 'checking' }, options);
     if (content && !changingCode)
-      return renderCodeSection({ kind: 'accepted', welcome: content.welcome });
-    return renderCodeSection({ kind: 'form', error: packError });
+      return renderCodeSection({ kind: 'accepted', welcome: content.welcome }, options);
+    return renderCodeSection({ kind: 'form', error: packError }, options);
   }
 
   /** Rien n'est écrit si l'écran Réglages a été quitté entre-temps. */
@@ -327,21 +345,16 @@ export function createController(
       if (status) status.textContent = nextStatus?.textContent ?? '';
       existing.dataset.etat = next.dataset.etat ?? '';
     }
-    refreshPackLine();
+    if (onWelcome && phase === 'screen') {
+      // UI-05 : la tête et le bouton de sortie suivent l'état du code.
+      replaceHead(root, headUrl());
+      root
+        .querySelector('.bienvenue-sortie')
+        ?.replaceChildren(welcomeButton(pack.content() !== null));
+    } else if (phase === 'menu') {
+      replaceHead(root, headUrl()); // UI-01 : pack chargé pendant que le menu est affiché.
+    }
     refreshAlbum();
-  }
-
-  /** T-017 (provisoire) : ligne « pack : … » du diagnostic. */
-  function refreshPackLine(): void {
-    const line = root.querySelector<HTMLElement>('.ecran-pack');
-    if (!line) return;
-    const content = pack.content();
-    const ms = pack.decryptMs();
-    line.textContent = formatPackInfo(
-      packStatus === 'loaded' && content && ms !== null
-        ? { status: 'loaded', photos: content.photos.length, ms }
-        : { status: packStatus === 'loaded' ? 'absent' : packStatus },
-    );
   }
 
   const errorText = (result: PackResult): string =>
@@ -409,6 +422,7 @@ export function createController(
   ): Promise<void> {
     const banner = document.createElement('div');
     banner.className = `bandeau ${className}`;
+    banner.style.animationDuration = `${scale(ms)}ms`; // suit la durée de l'attente.
     for (const line of lines) {
       const p = document.createElement('p');
       p.textContent = line;
@@ -474,7 +488,7 @@ export function createController(
         await sardineSurges();
       } else {
         if (kind === 'won') {
-          setMessage(messages.won);
+          setMessage(pickMessage(pack.messagesFor('won', messages.won), rngs.decor));
           await showBanner([messages.wonBanner], WON_MS, 'bandeau-gagne');
         }
         const gain = cur().payout;
@@ -507,21 +521,28 @@ export function createController(
     const before = cur();
     const next = flip(before, id);
     if (next === before) return; // R-30 : carte déjà retournée.
+    const suspense = isSuspense(before, id); // R-90 : calculé avant le retournement.
     if (memo.selected === id) memo = { ...memo, selected: null };
     setFast(false); // Un toucher accélérateur précédent ne doit pas couper UI-30.
     round = next;
     const previousCoins = game.coins;
     const finished = next.status !== 'PLAYING';
+    phase = 'flipping'; // CL-19 : les touchers sont ignorés, y compris pendant le suspense.
     if (finished) {
-      // R-55 : finaliser avant toute animation.
+      // R-55 : finaliser avant toute animation (et avant le suspense).
       game = finalizeRound(game, next);
       options.onGameChange?.(game);
-      phase = 'ending';
-    } else {
-      phase = 'flipping';
     }
+    if (suspense) {
+      // R-90 : rien n'est dévoilé (ni jetons, ni message de résultat) avant la carte.
+      setMessage(pickMessage(pack.messagesFor('suspense', messages.suspense), rngs.decor));
+      suspenseSound();
+      await wait(SUSPENSE_MS);
+    }
+    if (finished) phase = 'ending';
     const value = next.board.cells[id];
-    if (value === 'S') setMessage(pickMessage(pack.sardineMessages(messages.sardine), rngs.decor));
+    if (value === 'S')
+      setMessage(pickMessage(pack.messagesFor('sardine', messages.sardine), rngs.decor));
     if (value === 2 || value === 3 || value === 1) {
       if (before.cardsFlipped === 0) setMessage(firstCardMessage(value, next.payout));
       else if (value !== 1) setMessage(multiplierMessage(value, next.payout));
@@ -578,13 +599,17 @@ export function createController(
   async function afterRound(): Promise<void> {
     phase = 'ending';
     setFast(false);
-    const lines = levelChangeMessages(shown.level, game.level, bravoSeen);
+    const kind = game.level > shown.level ? 'levelUp' : 'levelDown';
+    const privates = game.level === shown.level ? [] : pack.messagesFor(kind, []);
+    const extra = privates.length > 0 ? pickMessage(privates, rngs.decor) : null; // UI-60
+    const lines = levelChangeMessages(shown.level, game.level, bravoSeen, extra);
     if (lines.includes(messages.bravo)) bravoSeen = true;
     shown.level = game.level;
     shown.total = game.coins;
     shown.payout = 0;
     refreshHud();
-    if (lines.length > 0) await showBanner(lines, LEVEL_MS, 'bandeau-niveau');
+    if (lines.length > 0)
+      await showBanner(lines, extra === null ? LEVEL_MS : LEVEL_MS_PRIVATE, 'bandeau-niveau');
     if (!canStartRound(game)) showMenu(messages.boxFull);
     else {
       setMessage('');
@@ -613,7 +638,7 @@ export function createController(
     } else if (kind === 'leave') {
       game = leaveTable(game);
       options.onGameChange?.(game);
-      showMenu();
+      showMenu(menuNote()); // R-53 : boîte pleine, message conservé.
     }
   }
 
@@ -654,6 +679,8 @@ export function createController(
           settingsFrom = 'menu';
           if (from === 'album') showAlbum();
           else showMenu(menuNote());
+        } else if (name === 'later' || name === 'start') {
+          if (onWelcome) leaveWelcome();
         } else if (name === 'settings') {
           settingsFrom = 'album';
           showScreen(texts.settings, __APP_VERSION__);
@@ -701,7 +728,8 @@ export function createController(
   });
 
   // R-53 : boîte pleine dès le lancement.
-  showMenu(canStartRound(game) ? '' : messages.boxFull);
+  if (options.welcomeSeen === false) showWelcome();
+  else showMenu(canStartRound(game) ? '' : messages.boxFull);
 
   return {
     game: () => game,

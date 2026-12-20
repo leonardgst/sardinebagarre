@@ -11,6 +11,7 @@ import {
   ouvrirReglages,
   roundForSeed,
   sauvegardeTexte,
+  scenarioSuspense,
   servirPack,
   toucher,
 } from './aide';
@@ -211,4 +212,40 @@ test('@screens album plein écran', async ({ page }, testInfo) => {
   await page.locator('[data-photo=p01] .album-vignette').click();
   await attendre(page, 'photo');
   await page.screenshot({ path: chemin(testInfo.project.name, '13d-album-plein-ecran.png') });
+});
+
+test.describe('@screens bienvenue', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test('@screens bienvenue formulaire et message', async ({ page }, testInfo) => {
+    await servirPack(page);
+    await page.goto(`./?seed=${SEED}&debug=1`);
+    await page.locator('.bienvenue').waitFor();
+    await page.screenshot({ path: chemin(testInfo.project.name, '14a-bienvenue.png') });
+    await page.locator('.code-champ').fill(CODE_TEST);
+    await page.locator('[data-action=submit-code]').click();
+    await page.locator('.code-bienvenue').waitFor({ timeout: 30_000 });
+    await page.screenshot({ path: chemin(testInfo.project.name, '14b-bienvenue-message.png') });
+  });
+});
+
+test('@screens menu avec la photo', async ({ page }, testInfo) => {
+  await servirPack(page);
+  await ouvrirAvecSauvegarde(page, SEED, sauvegardeTexte({}, { packCode: CODE_TEST }));
+  await page.locator('img.menu-chien').waitFor({ timeout: 30_000 });
+  await page.screenshot({ path: chemin(testInfo.project.name, '15-menu-photo.png') });
+});
+
+test('@screens suspense', async ({ page }, testInfo) => {
+  const scenario = scenarioSuspense(false);
+  await page.clock.install();
+  await ouvrir(page, scenario.seed, true);
+  await page.clock.pauseAt(Date.now() + 60_000);
+  await page.evaluate((ids) => {
+    for (const id of ids) window.__sb?.flip(id);
+  }, scenario.avant);
+  await page.clock.runFor(400);
+  await toucher(page, scenario.cible);
+  await page.locator('.message', { hasText: /\S/ }).waitFor();
+  await page.screenshot({ path: chemin(testInfo.project.name, '16-suspense.png') });
 });

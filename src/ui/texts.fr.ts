@@ -44,23 +44,6 @@ export function versionLabel(version: string): string {
   return `Version ${version}`;
 }
 
-/** T-015 : diagnostic hors ligne provisoire (Réglages). */
-export const offlineTexts = {
-  active: 'Hors ligne : actif',
-  notReady: 'Hors ligne : pas encore prêt',
-  unavailable: 'Hors ligne : indisponible',
-
-  page: 'page',
-  scope: 'portée',
-  cache: 'réserve',
-  app: 'app',
-  browser: 'navigateur',
-  none: 'aucun',
-  noScope: 'aucune',
-  sw: 'sw',
-  registerError: "Erreur d'enregistrement :",
-} as const;
-
 /** UI-01 : bouton du menu. */
 export function playButtonLabel(level: number): string {
   return `Jouer au niveau ${level}`;
@@ -130,7 +113,17 @@ export const messages = {
     'Ouaf ! Sardine a trouvé ta cachette… 0 jeton.',
     'Sardine est passée par là : 0 jeton !',
   ],
-  won: 'Gagné ! Tu as trouvé tous les 2 et les 3.',
+  won: [
+    'Gagné ! Tu as trouvé tous les 2 et les 3.',
+    'Bravo, tu les as tous trouvés !',
+    'Plateau terminé : bien joué !',
+  ],
+  /** R-90 : message affiché avant une carte risquée. */
+  suspense: [
+    'Tu es sûr(e) de toi ?!',
+    'Sardine rôde peut-être par ici…',
+    'Attention, ça sent le poisson…',
+  ],
   wonBanner: 'Gagné !',
   tapToContinue: "Touche l'écran pour continuer.",
   boxFull: 'Ta boîte à jetons est pleine (50 000). Tu ne peux plus en gagner.',
@@ -158,14 +151,28 @@ export function wonPayoutMessage(payout: number): string {
 }
 
 /** R-66 : messages de changement de niveau ; le « Bravo » une seule fois par session. */
-export function levelChangeMessages(from: number, to: number, bravoSeen: boolean): string[] {
+export function levelChangeMessages(
+  from: number,
+  to: number,
+  bravoSeen: boolean,
+  extra: string | null = null,
+): string[] {
+  const more = extra === null ? [] : [extra]; // UI-60 : message privé du pack, en plus.
   if (to > from) {
     const up = `Niveau ${to} atteint !`;
-    return bravoSeen ? [up] : [up, messages.bravo];
+    return bravoSeen ? [up, ...more] : [up, ...more, messages.bravo];
   }
-  if (to < from) return [`Retour au niveau ${to}.`];
+  if (to < from) return [`Retour au niveau ${to}.`, ...more];
   return [];
 }
+
+/** UI-05 : écran de bienvenue. L'invitation reprend R-114. */
+export const welcomeTexts = {
+  title: 'Bienvenue',
+  invite: texts.albumNoCode,
+  later: 'Plus tard',
+  start: 'Commencer',
+} as const;
 
 /** UI-04, R-124 : section « Code secret » des Réglages. */
 export const packTexts = {
@@ -177,12 +184,4 @@ export const packTexts = {
   wrong: 'Ce code ne marche pas. Vérifie ta carte !',
   unavailable: 'Les photos ne sont pas encore disponibles. Réessaie plus tard.',
   empty: 'Écris le code de ta carte cadeau.',
-  // T-015 (provisoire) : ligne du diagnostic.
-  diagAbsent: 'pack : absent',
-  diagUnavailable: 'pack : indisponible',
 } as const;
-
-/** T-015 (provisoire) : « pack : chargé (N photos, déchiffré en X ms) ». */
-export function packLoadedLabel(photos: number, ms: number): string {
-  return `pack : chargé (${photos} ${photos >= 2 ? 'photos' : 'photo'}, déchiffré en ${Math.round(ms)} ms)`;
-}

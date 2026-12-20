@@ -165,3 +165,4 @@ _(aucune)_
 - 2026-12-20 — Opus — T-018 : e2e complet OK (633 passés), fusion et publication en v0.8.0. Reste : recette iPhone (achat, son, plein écran en paysage, hors ligne), puis 4.2 Bienvenue simple.
 - 2026-12-20 — humain — v0.8.0 essayée sur iPhone : OK.
 - 2026-12-20 — Opus — T-019 planifiée (étapes 4.2 Bienvenue, 4.3, R-90, retrait de T-015, 2 défauts de T-018) ; ADR-020, spec UI-01, UI-05 et UI-60 annotées.
+- 2026-12-20 — codeur — T-019 : bienvenue (UI-05), tête sur le menu, messages (UI-60) avec `messagesFor`, suspense (R-90), retrait du diagnostic T-015, 2 défauts de T-018 (plein écran paysage, Quitter la table boîte pleine) ; e2e adaptés (`storageState` avec `welcomeSeen`). Reste : relecture, recette iPhone (jingle de suspense à écouter).

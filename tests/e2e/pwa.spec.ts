@@ -80,7 +80,10 @@ test('R-100 hors ligne : la sauvegarde reste lue', async ({ page, context }) => 
   await page.locator('.menu').waitFor();
   await page.evaluate(
     ([k, v]) => localStorage.setItem(k as string, v as string),
-    ['sardinebagarre:save', JSON.stringify({ version: 1, coins: 1234, level: 4 })],
+    [
+      'sardinebagarre:save',
+      JSON.stringify({ version: 1, coins: 1234, level: 4, welcomeSeen: true }),
+    ],
   );
   await page.reload();
   await page.locator('.menu').waitFor();
@@ -99,14 +102,17 @@ test('UI-04 version affichée dans Réglages', async ({ page }) => {
   await expect(page.locator('.ecran')).toContainText(`Version ${version}`);
 });
 
-test('ADR-001 Réglages affiche le diagnostic hors ligne actif', async ({ page }) => {
+test('UI-04 Réglages sans diagnostic ni « Bientôt ici. »', async ({ page }) => {
   await page.goto('./');
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
   await page.locator('.menu').waitFor();
   await page.locator('[data-action=settings]').click();
-  await expect(page.locator('.ecran-diagnostic')).toContainText('Hors ligne : actif');
-  await expect(page.locator('.ecran-diagnostic')).toContainText('navigateur');
+  const ecran = page.locator('.ecran');
+  await expect(ecran).toContainText(`Version ${version}`);
+  await expect(ecran).not.toContainText('Bientôt ici.');
+  await expect(ecran).not.toContainText('Hors ligne');
+  await expect(page.locator('.ecran-diagnostic, .ecran-pack')).toHaveCount(0);
 });
 
 test('R-129 non-indexation conservée', async ({ page, request }) => {

@@ -3,7 +3,16 @@ import { initialGame } from '../../src/logic/game';
 import type { GameState } from '../../src/logic/types';
 import { formatCoins } from '../../src/ui/format';
 import { messages, texts } from '../../src/ui/texts.fr';
-import { attendre, ouvrirMenu, repondre, roundForSeed } from './aide';
+import {
+  attendre,
+  CODE_TEST,
+  ouvrirAvecSauvegarde,
+  ouvrirMenu,
+  repondre,
+  roundForSeed,
+  sauvegardeTexte,
+  servirPack,
+} from './aide';
 
 const SEED = 42;
 
@@ -114,6 +123,55 @@ test('R-53 CL-14 boîte pleine : Jouer affiche le message et reste au menu', asy
   await expect(page.locator('.menu-message')).toHaveText(messages.boxFull);
   expect(await page.evaluate(() => window.__sb?.phase())).toBe('menu');
   await expect(page.locator('.board')).toHaveCount(0);
+});
+
+test('R-53 Quitter la table, boîte pleine : le message est conservé', async ({ page }) => {
+  await ouvrirMenu(page, SEED, true);
+  await page.evaluate((g) => window.__sb?.setGame(g), jeu({ coins: 50000, level: 3 }));
+  await page.locator('[data-action=leave-table]').click();
+  await repondre(page, 'yes');
+  await attendre(page, 'menu');
+  await expect(page.locator('.menu-niveau')).toHaveText('Niveau 1');
+  await expect(page.locator('.menu-message')).toHaveText(messages.boxFull);
+});
+
+test('UI-01 tête dessinée sans pack, photo avec pack (même taille)', async ({ page }) => {
+  await ouvrirMenu(page, SEED, true);
+  await expect(page.locator('svg.menu-chien')).toBeVisible();
+  await expect(page.locator('img.menu-chien')).toHaveCount(0);
+});
+
+test('UI-01 le pack arrive pendant que le menu est affiché : seule la tête change', async ({
+  page,
+}) => {
+  await servirPack(page);
+  let liberer: () => void = () => {};
+  const barriere = new Promise<void>((resolve) => {
+    liberer = resolve;
+  });
+  await page.route('**/pack/pack.bin', async (route) => {
+    await barriere;
+    await route.fallback();
+  });
+  await ouvrirAvecSauvegarde(page, SEED, sauvegardeTexte({}, { packCode: CODE_TEST }));
+  await expect(page.locator('svg.menu-chien')).toBeVisible();
+  const avant = await page.locator('.menu-chien').boundingBox();
+  await page.evaluate(() => {
+    const menu = document.querySelector('.menu');
+    if (menu) (menu as HTMLElement).dataset.marque = 'meme-menu';
+    window.__sb?.needRefresh(); // appliquée tout de suite sur le menu : compte 1.
+  });
+  const appliques = await page.evaluate(() => window.__sb?.applyCount());
+  liberer();
+  await expect(page.locator('img.menu-chien')).toHaveAttribute('src', /^blob:/, {
+    timeout: 30_000,
+  });
+  await expect(page.locator('.menu')).toHaveAttribute('data-marque', 'meme-menu');
+  expect(await page.evaluate(() => window.__sb?.applyCount())).toBe(appliques);
+  const apres = await page.locator('.menu-chien').boundingBox();
+  expect(apres?.width).toBe(avant?.width);
+  expect(apres?.height).toBe(avant?.height);
+  await expect(page.locator('img.menu-chien')).toHaveAttribute('alt', '');
 });
 
 test("ADR-001 en développement, aucun service worker n'est enregistré", async ({ page }) => {

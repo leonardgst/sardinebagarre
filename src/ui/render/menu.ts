@@ -1,6 +1,6 @@
 import { formatCoins } from '../format';
-import { packTexts, playButtonLabel, texts, versionLabel } from '../texts.fr';
-import { dogHead } from './board';
+import { packTexts, playButtonLabel, texts, versionLabel, welcomeTexts } from '../texts.fr';
+import { headFigure } from './board';
 
 export type ScreenName = 'infos' | 'settings';
 
@@ -12,8 +12,24 @@ function button(action: string, label: string): HTMLButtonElement {
   return b;
 }
 
-/** UI-01 : menu d'accueil. `message` : une ligne (boîte pleine, R-53). */
-export function renderMenu(level: number, total: number, message: string): HTMLElement {
+/** Classe de la tête de Sardine du menu et de la bienvenue. */
+export const HEAD_CLASS = 'menu-chien';
+
+/** UI-01 : remplace seulement la tête (pack chargé pendant que l'écran est affiché). */
+export function replaceHead(root: ParentNode, headUrl: string | null): void {
+  root.querySelector(`.${HEAD_CLASS}`)?.replaceWith(headFigure(HEAD_CLASS, headUrl));
+}
+
+/**
+ * UI-01 : menu d'accueil. `message` : une ligne (boîte pleine, R-53).
+ * `headUrl` : photo ronde du pack, ou `null` pour la tête dessinée (ADR-020).
+ */
+export function renderMenu(
+  level: number,
+  total: number,
+  message: string,
+  headUrl: string | null = null,
+): HTMLElement {
   const menu = document.createElement('main');
   menu.className = 'menu';
   const head = document.createElement('header');
@@ -33,7 +49,7 @@ export function renderMenu(level: number, total: number, message: string): HTMLE
   strong.textContent = formatCoins(total);
   coins.append(strong);
   stats.append(lvl, coins);
-  head.append(dogHead('menu-chien'), title, stats);
+  head.append(headFigure(HEAD_CLASS, headUrl), title, stats);
   const nav = document.createElement('nav');
   nav.className = 'menu-boutons';
   nav.append(
@@ -58,7 +74,17 @@ export type CodeSectionState =
   | { readonly kind: 'accepted'; readonly welcome: string };
 
 /** UI-04 : saisir ou changer le code secret. Le champ est toujours vide. */
-export function renderCodeSection(state: CodeSectionState): HTMLElement {
+export interface CodeSectionOptions {
+  /** Libellé du champ (par défaut « Code secret de ta carte cadeau »). */
+  readonly label?: string;
+  /** Faux : pas de « Changer le code » une fois le code accepté (bienvenue). */
+  readonly canChange?: boolean;
+}
+
+export function renderCodeSection(
+  state: CodeSectionState,
+  options: CodeSectionOptions = {},
+): HTMLElement {
   const section = document.createElement('section');
   section.className = 'code-secret';
   section.dataset.etat = state.kind;
@@ -73,12 +99,13 @@ export function renderCodeSection(state: CodeSectionState): HTMLElement {
     const welcome = document.createElement('p');
     welcome.className = 'code-bienvenue';
     welcome.textContent = state.welcome;
-    corps.append(welcome, button('change-code', packTexts.change));
+    corps.append(welcome);
+    if (options.canChange !== false) corps.append(button('change-code', packTexts.change));
   } else {
     const label = document.createElement('label');
     label.className = 'code-libelle';
     label.htmlFor = 'code-secret';
-    label.textContent = packTexts.label;
+    label.textContent = options.label ?? packTexts.label;
     const input = document.createElement('input');
     input.id = 'code-secret';
     input.className = 'code-champ';
@@ -110,23 +137,43 @@ export function renderScreen(
   screen.className = 'menu ecran';
   const h = document.createElement('h2');
   h.textContent = title;
-  const p = document.createElement('p');
-  p.className = 'ecran-texte';
-  p.textContent = texts.soon;
   const nav = document.createElement('nav');
   nav.className = 'menu-boutons';
   nav.append(button('back', texts.back));
-  if (version === undefined) screen.append(h, p, nav);
-  else {
+  if (version === undefined) {
+    const p = document.createElement('p');
+    p.className = 'ecran-texte';
+    p.textContent = texts.soon;
+    screen.append(h, p, nav);
+  } else {
     const v = document.createElement('p');
     v.className = 'ecran-version';
     v.textContent = versionLabel(version);
-    const d = document.createElement('p');
-    d.className = 'ecran-diagnostic';
-    // T-015 (provisoire) : ligne du pack, remplie par le contrôleur.
-    const pack = document.createElement('p');
-    pack.className = 'ecran-pack';
-    screen.append(h, ...(codeSection ? [codeSection] : []), v, d, pack, nav);
+    screen.append(h, ...(codeSection ? [codeSection] : []), v, nav);
   }
+  return screen;
+}
+
+/** Bouton de sortie de la bienvenue : « Plus tard » avant le code, « Commencer » après. */
+export function welcomeButton(accepted: boolean): HTMLButtonElement {
+  const b = accepted ? button('start', welcomeTexts.start) : button('later', welcomeTexts.later);
+  b.className = accepted ? 'bouton-or' : 'lien-plus-tard';
+  return b;
+}
+
+/** UI-05 : écran de bienvenue (tête, titre, section du code, sortie). */
+export function renderWelcome(
+  headUrl: string | null,
+  codeSection: HTMLElement,
+  accepted: boolean,
+): HTMLElement {
+  const screen = document.createElement('main');
+  screen.className = 'menu ecran bienvenue';
+  const h = document.createElement('h2');
+  h.textContent = welcomeTexts.title;
+  const nav = document.createElement('nav');
+  nav.className = 'menu-boutons bienvenue-sortie';
+  nav.append(welcomeButton(accepted));
+  screen.append(headFigure(HEAD_CLASS, headUrl), h, codeSection, nav);
   return screen;
 }
