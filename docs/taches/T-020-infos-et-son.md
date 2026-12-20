@@ -95,4 +95,14 @@ _(remplies par le codeur s'il bloque ; l'humain ou Opus répond ici)_
 
 
 ## Relecture
-_(verdict du relecteur, avec la date)_
+2026-12-20 — relecteur — 🟡 revue générale avant la rc.1 (T-019 et T-020). À corriger dans cette branche :
+1. (fait) CI : `timeout-minutes` de 15 à 40 (14 min 25 s pour la v0.8.0, moitié plus de tests depuis).
+2. Bienvenue en paysage : le haut d'un long message est coupé et inaccessible (`align-content: center`). Utiliser `safe center` ; même précaution pour `.photo-plein` ; test paysage avec un message de 900 caractères.
+3. Pack indisponible au lancement, jamais rechargé ensuite. Garder le code en mémoire et relancer `checkCode(code, true)` à l'ouverture de l'album ou de Réglages si `packStatus === 'unavailable'` ; test « 404 puis 200 ».
+4. Test e2e du bouton du son avec un faux `AudioContext` : son coupé, rechargement, Sardine, aucune source créée ; contre-épreuve avec le son activé.
+5. `messages.boxFull` : ajouter « Débloque une photo dans l'album pour rejouer. » s'il reste une photo à débloquer ou si le pack n'est pas chargé ; sinon, texte actuel seul (R-53, CL-14).
+6. Infos, « Le mémo » : « Tes marques restent affichées tant que la carte n'est pas retournée. »
+7. `lockInput()` à la sortie des écrans par Retour (double toucher).
+8. Commentaire de `render/hud.ts` : deux lignes de message.
+
+Pour la carte cadeau : installer l'app **avant** d'entrer le code (R-103, stockage séparé de Safari).
