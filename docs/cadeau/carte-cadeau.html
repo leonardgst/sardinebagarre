@@ -27,7 +27,12 @@ body {
 .repere.pli { width: 0; height: 6mm; background: none; border-left: .3mm dashed #999; }
 
 .recto { background: var(--fond); color: var(--creme); display: flex; flex-direction: column; align-items: center; }
-.recto .chien { width: 36mm; height: 36mm; border-radius: 50%; background: var(--creme); box-shadow: 0 0 0 1mm var(--or); margin-top: 3mm; }
+.rond { width: 36mm; height: 36mm; flex: none; border-radius: 50%; overflow: hidden; background: var(--creme); box-shadow: 0 0 0 1mm var(--or); margin-top: 3mm; }
+.rond svg, .rond img { display: block; width: 100%; height: 100%; }
+.rond img { object-fit: cover; }
+.rond [hidden] { display: none; }
+.reglages { display: flex; flex-wrap: wrap; gap: 4mm 8mm; align-items: center; margin-top: 4mm; }
+.reglages label { display: flex; gap: 2mm; align-items: center; }
 h1 { font-size: 28pt; line-height: 1.1; margin: 5mm 0 4mm; }
 .mot { flex: 1; width: 100%; border-radius: 3mm; background: #fffaf0; box-shadow: inset 0 0 0 .6mm var(--or); }
 
@@ -68,6 +73,14 @@ li::before {
 </svg>
 <div class="consigne">
 <p><strong>Pour imprimer :</strong> papier épais A4, paysage, <strong>taille réelle (100 %)</strong>, marges « aucune », graphiques d'arrière-plan activés. Coupe le long des repères, puis plie au milieu, l'impression vers l'extérieur. Écris ton mot et le code secret à la main.</p>
+<!-- La photo reste sur l'ordinateur : elle n'est ni enregistrée dans ce fichier, ni envoyée. Ne jamais l'intégrer ici (dépôt public, R-120). -->
+<div class="reglages">
+  <label><strong>Photo de Sardine :</strong> <input type="file" id="fichier" accept="image/*"></label>
+  <label>Zoom <input type="range" id="zoom" min="1" max="5" step="0.02" value="1"></label>
+  <label>Gauche / droite <input type="range" id="gd" min="0" max="100" step="0.5" value="50"></label>
+  <label>Haut / bas <input type="range" id="hb" min="0" max="100" step="0.5" value="50"></label>
+</div>
+<p id="etat" aria-live="polite"></p>
 </div>
 <div class="page">
   <i class="repere v" style="left:43.5mm;top:23mm"></i><i class="repere v" style="left:253.5mm;top:23mm"></i>
@@ -107,11 +120,37 @@ li::before {
       <div class="code"><p>Code secret</p><div class="ligne"></div></div>
     </section>
     <section class="face recto">
-      <svg class="chien" viewBox="0 0 100 100" aria-hidden="true"><use href="#chien"/></svg>
+      <div class="rond"><svg id="dessin" viewBox="0 0 100 100" aria-hidden="true"><use href="#chien"/></svg><img id="photo" alt="" hidden></div>
       <h1>Sardinebagarre</h1>
       <div class="mot"></div>
     </section>
   </div>
 </div>
+<script>
+const $ = (id) => document.getElementById(id);
+const photo = $('photo');
+let url = null;
+function cadrer() {
+  const point = $('gd').value + '% ' + $('hb').value + '%';
+  photo.style.objectPosition = point;
+  photo.style.transformOrigin = point;
+  photo.style.transform = 'scale(' + $('zoom').value + ')';
+}
+function afficher(ok) {
+  photo.hidden = !ok;
+  $('dessin').style.display = ok ? 'none' : '';
+}
+for (const id of ['zoom', 'gd', 'hb']) $(id).addEventListener('input', cadrer);
+photo.addEventListener('load', () => { afficher(true); $('etat').textContent = ''; });
+photo.addEventListener('error', () => { afficher(false); $('etat').textContent = 'Cette image ne peut pas être lue. Essaie un fichier JPG ou PNG.'; });
+$('fichier').addEventListener('change', () => {
+  const choisi = $('fichier').files[0];
+  if (!choisi) return;
+  if (url) URL.revokeObjectURL(url);
+  url = URL.createObjectURL(choisi);
+  cadrer();
+  photo.src = url;
+});
+</script>
 </body>
 </html>
