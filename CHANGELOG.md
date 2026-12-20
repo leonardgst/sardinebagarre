@@ -1,6 +1,9 @@
 # Journal des versions
 
-## v1.0.0-rc.1 — 2026-12-20
+## v1.0.0-rc.2 — 2026-12-20
+- Longs messages jamais coupés : au-delà de 70 caractères, texte plus petit sur trois lignes, sans déplacer le plateau.
+
+## v1.0.0-rc.1 — 2026-12-20 (non publiée : tests refusés par la CI)
 - Écran de bienvenue au premier lancement : code secret, puis message personnel du pack.
 - Tête de Sardine sur le menu (photo du pack, tête dessinée sans le code).
 - Messages variés, complétés par ceux du pack : victoire, Sardine, changement de niveau, et suspense avant une carte risquée.

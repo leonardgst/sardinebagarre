@@ -143,41 +143,66 @@ test('R-90 R-55 victoire sous suspense : sauvegardée, rien de dévoilé avant l
   await expect(message(page)).toHaveText(unDe(messages.won));
 });
 
-test('UI-60 message de 90 caractères : deux lignes, plateau immobile, sans défilement', async ({
-  page,
-}) => {
-  await ouvrir(page, SEED, true);
-  const plateau = page.locator('.board');
-  const avant = await plateau.boundingBox();
-  const hauteurVide = (await message(page).boundingBox())?.height ?? 0;
-  const long =
-    'Sardine te regarde avec ses grands yeux : elle sait que tu vas trouver la bonne carte ce soir.';
-  expect(long.length).toBeGreaterThanOrEqual(90);
-  await page.evaluate((t) => {
-    const m = document.querySelector('.message');
-    if (m) m.textContent = t;
-  }, long);
-  const apres = await plateau.boundingBox();
-  expect(apres).toEqual(avant);
-  const coupe = await message(page).evaluate(
-    (m) => m.scrollHeight > m.clientHeight + 1 || m.scrollWidth > m.clientWidth + 1,
-  );
-  expect(coupe).toBe(false);
-  // Deux lignes sont réservées en permanence : la hauteur ne change pas avec le texte.
-  const hauteur = (await message(page).boundingBox())?.height ?? 0;
-  expect(hauteur).toBe(hauteurVide);
-  const ligne = await message(page).evaluate((m) =>
-    Number.parseFloat(getComputedStyle(m).lineHeight),
-  );
-  expect(hauteur).toBeGreaterThanOrEqual(ligne * 2 - 1);
-  const defile = await page.evaluate(
-    () => document.documentElement.scrollHeight > window.innerHeight + 1,
-  );
-  expect(defile).toBe(false);
-  const bas = await page.locator('[data-action=quit]').boundingBox();
-  const vue = page.viewportSize();
-  expect((bas?.y ?? 0) + (bas?.height ?? 0)).toBeLessThanOrEqual(vue?.height ?? 0);
-});
+const LONG_94 =
+  'Sardine te regarde avec ses grands yeux : elle sait que tu vas trouver la bonne carte ce soir.';
+const COURT_70 = 'Sardine te regarde avec ses grands yeux : elle sait que tu vas gagner ici.'.slice(
+  0,
+  70,
+);
+
+/** `large` : texte élargi d'environ 25 % (reproduit la police de repli plus large de la CI Linux). */
+for (const large of [false, true]) {
+  for (const [nom, texte, classeLong] of [
+    ['94 caractères', LONG_94, true],
+    ['70 caractères', COURT_70, false],
+  ] as const) {
+    test(`UI-60 message de ${nom}${large ? ' (police large)' : ''} : jamais coupé, plateau immobile, sans défilement`, async ({
+      page,
+    }) => {
+      await ouvrir(page, SEED, true);
+      expect(texte.length).toBe(classeLong ? 94 : 70);
+      if (large) {
+        await page.addStyleTag({ content: '.message { letter-spacing: 0.12em !important; }' });
+      }
+      const plateau = page.locator('.board');
+      const avant = await plateau.boundingBox();
+      const hauteurVide = (await message(page).boundingBox())?.height ?? 0;
+      // Passe par la vraie fonction de l'application (ajoute la classe `long`).
+      await page.evaluate(async (t) => {
+        const chemin = '/sardinebagarre/src/ui/render/hud.ts';
+        const mod = (await import(/* @vite-ignore */ chemin)) as {
+          writeMessage: (el: HTMLElement, texte: string) => void;
+        };
+        const m = document.querySelector<HTMLElement>('.message');
+        if (m) mod.writeMessage(m, t);
+      }, texte);
+      await expect(message(page)).toHaveClass(classeLong ? /long/ : /^message$/);
+      expect(await plateau.boundingBox()).toEqual(avant);
+      const coupe = await message(page).evaluate((m) => {
+        const r = document.createRange();
+        r.selectNodeContents(m);
+        const contenu = r.getBoundingClientRect();
+        const cadre = m.getBoundingClientRect();
+        return (
+          m.scrollHeight > m.clientHeight + 1 ||
+          m.scrollWidth > m.clientWidth + 1 ||
+          contenu.bottom > cadre.bottom + 1
+        );
+      });
+      expect(coupe).toBe(false);
+      // Hauteur fixe réservée : elle ne change pas avec le texte.
+      const hauteur = (await message(page).boundingBox())?.height ?? 0;
+      expect(hauteur).toBe(hauteurVide);
+      const defile = await page.evaluate(
+        () => document.documentElement.scrollHeight > window.innerHeight + 1,
+      );
+      expect(defile).toBe(false);
+      const bas = await page.locator('[data-action=quit]').boundingBox();
+      const vue = page.viewportSize();
+      expect((bas?.y ?? 0) + (bas?.height ?? 0)).toBeLessThanOrEqual(vue?.height ?? 0);
+    });
+  }
+}
 
 test('UI-60 victoire : message tiré dans la liste', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
