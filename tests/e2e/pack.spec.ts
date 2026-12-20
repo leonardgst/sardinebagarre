@@ -3,6 +3,7 @@ import { initialGame } from '../../src/logic/game';
 import type { RoundRecord } from '../../src/logic/types';
 import { packTexts } from '../../src/ui/texts.fr';
 import {
+  attendreDeverrouille,
   CODE_TEST,
   idsWhere,
   lireSauvegarde,
@@ -97,6 +98,7 @@ test('R-126 pack absent : jeu jouable, message indisponible', async ({ page }) =
   await saisir(page, CODE_TEST);
   await expect(page.locator('.code-secret')).toContainText(packTexts.unavailable);
   await page.locator('[data-action=back]').click();
+  await attendreDeverrouille(page);
   await page.locator('[data-action=play]').click();
   await expect(page.locator('.board')).toBeVisible();
 });
@@ -109,6 +111,7 @@ test('R-124 au relancement, pack rechargé avec le code sauvegardé', async ({ p
     timeout: 30_000,
   });
   await page.locator('[data-action=back]').click();
+  await attendreDeverrouille(page);
   await page.locator('[data-action=play]').click();
   await page.locator('.board').waitFor();
   await page.locator('#app:not([data-verrou])').waitFor({ state: 'attached' });
@@ -151,6 +154,7 @@ async function accepterPuisChanger(page: Page): Promise<void> {
 
 async function sardineGardeLaPhoto(page: Page): Promise<void> {
   await page.locator('[data-action=back]').click();
+  await attendreDeverrouille(page);
   await page.locator('[data-action=play]').click();
   await page.locator('.board').waitFor();
   await page.locator('#app:not([data-verrou])').waitFor({ state: 'attached' });
@@ -180,7 +184,7 @@ test('R-126 code sauvegardé, pack indisponible : code gardé', async ({ page })
   await servirPack(page, '404');
   await ouvrirAvecSauvegarde(page, SEED, sauvegardeTexte({}, { packCode: CODE_TEST }));
   await ouvrirReglages(page);
-  await expect(page.locator('.ecran-pack')).toContainText('indisponible');
+  await expect(page.locator('.code-champ')).toBeVisible(); // pas de pack : le champ reste.
   expect((await lireSauvegarde(page))?.packCode).toBe(CODE_TEST);
 });
 

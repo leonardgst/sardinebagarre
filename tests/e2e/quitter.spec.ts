@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { initialGame } from '../../src/logic/game';
 import { formatCoins } from '../../src/ui/format';
-import { messages } from '../../src/ui/texts.fr';
+import { boxFullMessage } from '../../src/ui/texts.fr';
 import { attendre, idsWhere, ouvrir, ouvrirMenu, repondre, roundForSeed, toucher } from './aide';
 
 const SEED = 42;
@@ -272,7 +272,7 @@ test('ADR-019 R-53 boîte pleine en fin de partie : pas de question, menu avec l
   await attendre(page, 'waitingTap');
   await page.locator('.message').click();
   await attendre(page, 'menu');
-  await expect(page.locator('.menu-message')).toHaveText(messages.boxFull);
+  await expect(page.locator('.menu-message')).toHaveText(boxFullMessage(true));
   await expect(page.locator('[role=dialog]')).toHaveCount(0);
   expect(await page.evaluate(() => window.__sb?.dialog())).toBeNull();
 });

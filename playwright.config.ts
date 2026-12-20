@@ -1,4 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
+import { initialSave, serialize } from './src/logic/save';
+import { SAVE_KEY } from './src/ui/storage';
 
 const port = Number(process.env.E2E_PORT ?? 5173);
 const base = `http://localhost:${port}/sardinebagarre/`;
@@ -6,11 +8,22 @@ const base = `http://localhost:${port}/sardinebagarre/`;
 const previewPort = Number(process.env.E2E_PREVIEW_PORT ?? 4173);
 const previewBase = `http://localhost:${previewPort}/sardinebagarre/`;
 
+// Les tests partent d'une sauvegarde où la bienvenue (UI-05) est déjà vue : ils attendent le menu.
+// Les tests de bienvenue et ceux qui vérifient l'absence de sauvegarde repartent d'un stockage vide.
+const sauvegardeDepart = serialize({ ...initialSave(), welcomeSeen: true });
+const storageState = {
+  cookies: [],
+  origins: [port, previewPort].map((p) => ({
+    origin: `http://localhost:${p}`,
+    localStorage: [{ name: SAVE_KEY, value: sauvegardeDepart }],
+  })),
+};
+
 export default defineConfig({
   testDir: 'tests/e2e',
   outputDir: 'test-results/playwright',
   reporter: process.env.CI ? [['dot'], ['html', { open: 'never' }]] : 'list',
-  use: { baseURL: base },
+  use: { baseURL: base, storageState },
   projects: [
     { name: 'iphone-se', use: { ...devices['iPhone SE (3rd gen)'] }, testIgnore: 'pwa.spec.ts' },
     { name: 'iphone-15', use: { ...devices['iPhone 15'] }, testIgnore: 'pwa.spec.ts' },

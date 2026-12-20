@@ -7,11 +7,10 @@ import {
   leaveTable,
   startRound,
 } from '../logic/game';
-import { flip, quit, toggleMemo } from '../logic/round';
+import { flip, isSuspense, quit, toggleMemo } from '../logic/round';
 import type { GameState, MemoMark, Rng, RoundState } from '../logic/types';
 import { play, scale, setFast, skip, tween, wait } from './anim';
-import { bark, unlockAudio, unlockSound } from './audio';
-import { collectOfflineInfo, formatOfflineInfo, formatPackInfo } from './diagnostic';
+import { bark, setSoundEnabled, suspenseSound, unlockAudio, unlockSound } from './audio';
 import { installInput } from './input';
 import { normalizeCode } from './pack';
 import { createPackStore, type PackResult, type PackStore } from './pack-store';
@@ -19,10 +18,21 @@ import { type AlbumView, renderAlbum, renderPhotoViewer } from './render/album';
 import { dogHead, renderBoard, renderCard } from './render/board';
 import { renderDialog } from './render/dialog';
 import { renderActions, renderHud, renderMessage, updateHud, updateMemoPanel } from './render/hud';
-import { renderCodeSection, renderMenu, renderScreen } from './render/menu';
+import { renderInfos, showInfosPage } from './render/infos';
 import {
+  renderCodeSection,
+  renderMenu,
+  renderSettings,
+  renderWelcome,
+  replaceHead,
+  updateSoundButton,
+  welcomeButton,
+} from './render/menu';
+import {
+  boxFullMessage,
   buyQuestion,
   firstCardMessage,
+  infosOrder,
   leaveTableQuestion,
   levelChangeMessages,
   messages,
@@ -31,7 +41,7 @@ import {
   pickMessage,
   playQuestion,
   quitQuestion,
-  texts,
+  welcomeTexts,
   wonPayoutMessage,
 } from './texts.fr';
 
@@ -72,6 +82,14 @@ export interface ControllerOptions {
   onMenu?: () => void;
   /** R-104 : appelé quand le joueur quitte le menu (partie ou écran). */
   onLeaveMenu?: () => void;
+  /** UI-05 : l'écran de bienvenue a déjà été vu (par défaut oui : le menu s'affiche). */
+  welcomeSeen?: boolean;
+  /** UI-05 : « Plus tard » ou « Commencer ». À sauvegarder (`welcomeSeen`). */
+  onWelcomeSeen?: () => void;
+  /** UI-04 : son activé (par défaut oui). */
+  sound?: boolean;
+  /** UI-04 : le joueur change le son dans Réglages. À sauvegarder (`settings.sound`). */
+  onSoundChange?: (on: boolean) => void;
   /** R-124 : contenu du pack (par défaut, un magasin vide qui charge `pack/pack.bin`). */
   pack?: PackStore;
   /** R-101, R-124 : code accepté (normalisé), ou `null` s'il ne marche plus. À sauvegarder. */
@@ -85,6 +103,10 @@ const CASH_MS = 1500;
 const REVEAL_MS = 600;
 const REVEAL_SPREAD_MS = 350;
 const LEVEL_MS = 1200;
+/** ADR-020 : bandeau de niveau avec un message privé en plus. */
+const LEVEL_MS_PRIVATE = 2000;
+/** R-90, ADR-020 : attente après le message de suspense, avant le retournement. */
+const SUSPENSE_MS = 700;
 /** Animation de déblocage d'une photo (R-112). */
 const UNLOCK_MS = 600;
 /** Anti-rebond des touchers de carte (durée réelle, indépendante des animations réduites). */
@@ -104,11 +126,17 @@ export function createController(
   let dialogEl: HTMLElement | null = null;
   let beforeDialog: Phase = 'menu';
   const pack = options.pack ?? createPackStore();
+  let soundOn = options.sound ?? true;
+  setSoundEnabled(soundOn);
   let packBusy = false;
   /** « Changer le code » : le champ reste affiché même si un pack est déjà chargé. */
   let changingCode = false;
+  /** UI-05 : l'écran affiché est la bienvenue (et non Réglages). */
+  let onWelcome = false;
   let packError = '';
   let packStatus: 'absent' | 'loaded' | 'unavailable' = 'absent';
+  /** Code du lancement, gardé en mémoire (jamais affiché ni journalisé) pour réessayer si le pack était indisponible. */
+  let launchCode: string | null = null;
   /** R-112 : vrai pendant l'animation de déblocage (entrées ignorées, CL-19). */
   let unlocking = false;
   /** Écran d'où l'on a ouvert Réglages : Retour y ramène (R-114). */
@@ -214,12 +242,35 @@ export function createController(
     dialogKind = null;
     dialogEl = null;
     phase = 'menu';
-    root.replaceChildren(renderMenu(game.level, game.coins, note));
+    onWelcome = false;
+    root.replaceChildren(renderMenu(game.level, game.coins, note, headUrl()));
     options.onMenu?.();
   }
 
+  /** UI-05 : bienvenue. Comme tout écran, elle retient les mises à jour de l'app (R-104). */
+  function showWelcome(): void {
+    phase = 'screen';
+    onWelcome = true;
+    changingCode = false;
+    options.onLeaveMenu?.();
+    root.replaceChildren(renderWelcome(headUrl(), codeSection(), pack.content() !== null));
+  }
+
+  function leaveWelcome(): void {
+    packError = ''; // une erreur de code ne suit pas la joueuse hors de la bienvenue.
+    options.onWelcomeSeen?.();
+    lockInput();
+    showMenu(menuNote());
+  }
+
   /** R-53 : la boîte pleine reste signalée au retour sur le menu. */
-  const menuNote = (): string => (canStartRound(game) ? '' : messages.boxFull);
+  const menuNote = (): string => (canStartRound(game) ? '' : boxFullNote());
+
+  /** CL-14 : invite à l'album s'il reste une photo à débloquer, ou si le pack n'est pas chargé. */
+  function boxFullNote(): string {
+    const photos = pack.content()?.photos;
+    return boxFullMessage(photos ? nextPhoto(photos, game.album) !== null : true);
+  }
 
   /** R-114, R-126 : l'album montre les photos, ou la raison pour laquelle il n'y en a pas. */
   function albumView(): AlbumView {
@@ -234,6 +285,7 @@ export function createController(
     phase = 'screen';
     options.onLeaveMenu?.();
     root.replaceChildren(renderAlbum(game, albumView()));
+    retryPack();
   }
 
   function refreshAlbumNow(): void {
@@ -282,37 +334,47 @@ export function createController(
     lockInput();
   }
 
-  function showScreen(title: string, version?: string): void {
+  function showSettings(): void {
     phase = 'screen';
+    onWelcome = false;
     changingCode = false;
+    packError = '';
     options.onLeaveMenu?.();
-    const screen = renderScreen(title, version, version === undefined ? undefined : codeSection());
-    root.replaceChildren(screen);
-    refreshPackLine();
-    const diag = screen.querySelector<HTMLElement>('.ecran-diagnostic');
-    if (diag) {
-      // T-015 (provisoire) : rempli après coup ; rien si l'écran a été quitté entre-temps.
-      void collectOfflineInfo()
-        .then((info) => {
-          if (!diag.isConnected) return;
-          diag.replaceChildren(
-            ...formatOfflineInfo(info).map((ligne) => {
-              const div = document.createElement('div');
-              div.textContent = ligne;
-              return div;
-            }),
-          );
-        })
-        .catch(() => {});
-    }
+    root.replaceChildren(renderSettings(__APP_VERSION__, codeSection(), soundOn));
+    retryPack();
+  }
+
+  /** R-126 : pack indisponible au lancement → une seule nouvelle tentative à l'ouverture de l'écran. */
+  function retryPack(): void {
+    if (packStatus !== 'unavailable' || launchCode === null || packBusy) return;
+    void checkCode(launchCode, true);
+  }
+
+  /** UI-03 : Infos s'ouvre sur « Comment jouer ». */
+  function showInfos(): void {
+    phase = 'screen';
+    onWelcome = false;
+    changingCode = false;
+    packError = '';
+    options.onLeaveMenu?.();
+    root.replaceChildren(renderInfos('play'));
+  }
+
+  /** UI-04 : le choix est appliqué et sauvegardé ; seul le bouton est redessiné. */
+  function toggleSound(): void {
+    soundOn = !soundOn;
+    setSoundEnabled(soundOn);
+    options.onSoundChange?.(soundOn);
+    updateSoundButton(root, soundOn);
   }
 
   function codeSection(): HTMLElement {
     const content = pack.content();
-    if (packBusy) return renderCodeSection({ kind: 'checking' });
+    const options = onWelcome ? { label: welcomeTexts.invite, canChange: false } : {};
+    if (packBusy) return renderCodeSection({ kind: 'checking' }, options);
     if (content && !changingCode)
-      return renderCodeSection({ kind: 'accepted', welcome: content.welcome });
-    return renderCodeSection({ kind: 'form', error: packError });
+      return renderCodeSection({ kind: 'accepted', welcome: content.welcome }, options);
+    return renderCodeSection({ kind: 'form', error: packError }, options);
   }
 
   /** Rien n'est écrit si l'écran Réglages a été quitté entre-temps. */
@@ -327,21 +389,15 @@ export function createController(
       if (status) status.textContent = nextStatus?.textContent ?? '';
       existing.dataset.etat = next.dataset.etat ?? '';
     }
-    refreshPackLine();
+    // UI-01, UI-05 : la tête suit le pack, même derrière un dialogue ouvert (sans effet ailleurs).
+    replaceHead(root, headUrl());
+    if (onWelcome && phase === 'screen') {
+      // UI-05 : le bouton de sortie suit l'état du code.
+      root
+        .querySelector('.bienvenue-sortie')
+        ?.replaceChildren(welcomeButton(pack.content() !== null));
+    }
     refreshAlbum();
-  }
-
-  /** T-017 (provisoire) : ligne « pack : … » du diagnostic. */
-  function refreshPackLine(): void {
-    const line = root.querySelector<HTMLElement>('.ecran-pack');
-    if (!line) return;
-    const content = pack.content();
-    const ms = pack.decryptMs();
-    line.textContent = formatPackInfo(
-      packStatus === 'loaded' && content && ms !== null
-        ? { status: 'loaded', photos: content.photos.length, ms }
-        : { status: packStatus === 'loaded' ? 'absent' : packStatus },
-    );
   }
 
   const errorText = (result: PackResult): string =>
@@ -356,11 +412,13 @@ export function createController(
   /** R-124 : une seule vérification à la fois ; le résultat est appliqué même si l'écran est quitté. */
   async function checkCode(code: string, fromLaunch: boolean): Promise<PackResult> {
     if (packBusy) return 'empty';
+    if (fromLaunch) launchCode = code;
     packBusy = true;
     packError = '';
     refreshCodeSection();
     const result = await pack.load(code);
     packBusy = false;
+    if (result !== 'unavailable') launchCode = null; // accepté ou refusé : plus de nouvel essai.
     if (result === 'ok') {
       changingCode = false;
       packStatus = 'loaded';
@@ -370,7 +428,8 @@ export function createController(
     } else if (result === 'wrong' && fromLaunch) {
       options.onPackCode?.(null); // le pack a été refait avec un autre code.
     }
-    packError = fromLaunch ? '' : errorText(result);
+    // Au lancement, l'erreur ne se montre que sur la bienvenue : ailleurs, le code est oublié sans bruit.
+    packError = fromLaunch && !onWelcome ? '' : errorText(result);
     refreshCodeSection();
     return result;
   }
@@ -409,6 +468,7 @@ export function createController(
   ): Promise<void> {
     const banner = document.createElement('div');
     banner.className = `bandeau ${className}`;
+    banner.style.animationDuration = `${scale(ms)}ms`; // suit la durée de l'attente.
     for (const line of lines) {
       const p = document.createElement('p');
       p.textContent = line;
@@ -474,7 +534,7 @@ export function createController(
         await sardineSurges();
       } else {
         if (kind === 'won') {
-          setMessage(messages.won);
+          setMessage(pickMessage(pack.messagesFor('won', messages.won), rngs.decor));
           await showBanner([messages.wonBanner], WON_MS, 'bandeau-gagne');
         }
         const gain = cur().payout;
@@ -507,21 +567,29 @@ export function createController(
     const before = cur();
     const next = flip(before, id);
     if (next === before) return; // R-30 : carte déjà retournée.
+    const suspense = isSuspense(before, id); // R-90 : calculé avant le retournement.
     if (memo.selected === id) memo = { ...memo, selected: null };
     setFast(false); // Un toucher accélérateur précédent ne doit pas couper UI-30.
     round = next;
     const previousCoins = game.coins;
     const finished = next.status !== 'PLAYING';
+    phase = 'flipping'; // CL-19 : les touchers sont ignorés, y compris pendant le suspense.
     if (finished) {
-      // R-55 : finaliser avant toute animation.
+      // R-55 : finaliser avant toute animation (et avant le suspense).
       game = finalizeRound(game, next);
       options.onGameChange?.(game);
-      phase = 'ending';
-    } else {
-      phase = 'flipping';
     }
+    if (suspense) {
+      // R-90 : rien n'est dévoilé (ni jetons, ni message de résultat) avant la carte.
+      setMessage(pickMessage(pack.messagesFor('suspense', messages.suspense), rngs.decor));
+      suspenseSound();
+      await wait(SUSPENSE_MS);
+      setMessage(''); // le message de suspense ne reste pas : la carte parle d'elle-même.
+    }
+    if (finished) phase = 'ending';
     const value = next.board.cells[id];
-    if (value === 'S') setMessage(pickMessage(pack.sardineMessages(messages.sardine), rngs.decor));
+    if (value === 'S')
+      setMessage(pickMessage(pack.messagesFor('sardine', messages.sardine), rngs.decor));
     if (value === 2 || value === 3 || value === 1) {
       if (before.cardsFlipped === 0) setMessage(firstCardMessage(value, next.payout));
       else if (value !== 1) setMessage(multiplierMessage(value, next.payout));
@@ -557,7 +625,7 @@ export function createController(
   function startNewRound(): void {
     const next = startRound(game, rngs.board);
     if (!next) {
-      showMenu(messages.boxFull);
+      showMenu(boxFullNote());
       return;
     }
     options.onLeaveMenu?.();
@@ -578,14 +646,18 @@ export function createController(
   async function afterRound(): Promise<void> {
     phase = 'ending';
     setFast(false);
-    const lines = levelChangeMessages(shown.level, game.level, bravoSeen);
+    const kind = game.level > shown.level ? 'levelUp' : 'levelDown';
+    const privates = game.level === shown.level ? [] : pack.messagesFor(kind, []);
+    const extra = privates.length > 0 ? pickMessage(privates, rngs.decor) : null; // UI-60
+    const lines = levelChangeMessages(shown.level, game.level, bravoSeen, extra);
     if (lines.includes(messages.bravo)) bravoSeen = true;
     shown.level = game.level;
     shown.total = game.coins;
     shown.payout = 0;
     refreshHud();
-    if (lines.length > 0) await showBanner(lines, LEVEL_MS, 'bandeau-niveau');
-    if (!canStartRound(game)) showMenu(messages.boxFull);
+    if (lines.length > 0)
+      await showBanner(lines, extra === null ? LEVEL_MS : LEVEL_MS_PRIVATE, 'bandeau-niveau');
+    if (!canStartRound(game)) showMenu(boxFullNote());
     else {
       setMessage('');
       openDialog('play', playQuestion(game.level));
@@ -613,19 +685,19 @@ export function createController(
     } else if (kind === 'leave') {
       game = leaveTable(game);
       options.onGameChange?.(game);
-      showMenu();
+      showMenu(menuNote()); // R-53 : boîte pleine, message conservé.
     }
   }
 
   function menuAction(name: string): void {
     if (name === 'play') {
       if (canStartRound(game)) startNewRound();
-      else showMenu(messages.boxFull);
+      else showMenu(boxFullNote());
     } else if (name === 'album') showAlbum();
-    else if (name === 'infos') showScreen(texts.infos);
+    else if (name === 'infos') showInfos();
     else if (name === 'settings') {
       settingsFrom = 'menu';
-      showScreen(texts.settings, __APP_VERSION__);
+      showSettings();
     } else if (name === 'leave-table') openDialog('leave', leaveTableQuestion);
   }
 
@@ -650,13 +722,21 @@ export function createController(
       } else if (phase === 'screen') {
         if (unlocking || locked()) return;
         if (name === 'back') {
+          lockInput(); // double toucher : le second ne doit pas atteindre l'écran d'arrivée.
           const from = settingsFrom;
           settingsFrom = 'menu';
           if (from === 'album') showAlbum();
           else showMenu(menuNote());
+        } else if (name === 'later' || name === 'start') {
+          if (onWelcome) leaveWelcome();
         } else if (name === 'settings') {
           settingsFrom = 'album';
-          showScreen(texts.settings, __APP_VERSION__);
+          showSettings();
+        } else if (name === 'toggle-sound') {
+          toggleSound();
+        } else if (name.startsWith('infos-')) {
+          const key = infosOrder.find((k) => k === name.slice(6));
+          if (key) showInfosPage(root, key);
         } else if (name === 'buy') {
           const photos = pack.content()?.photos;
           const next = photos ? nextPhoto(photos, game.album) : null;
@@ -701,7 +781,8 @@ export function createController(
   });
 
   // R-53 : boîte pleine dès le lancement.
-  showMenu(canStartRound(game) ? '' : messages.boxFull);
+  if (options.welcomeSeen === false) showWelcome();
+  else showMenu(menuNote());
 
   return {
     game: () => game,

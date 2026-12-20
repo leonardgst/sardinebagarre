@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { createPackStore, mergeMessages } from '../../src/ui/pack-store';
-import { messages } from '../../src/ui/texts.fr';
 
 const FIXTURE = join(import.meta.dirname, '..', 'fixtures', 'pack-test.bin');
 const CODE = 'test-test-test-test';
@@ -35,7 +34,6 @@ describe('pack-store.ts', () => {
       expect(contenu?.photos).toHaveLength(3);
       expect(contenu?.photos.every((p) => p.url.startsWith('blob:'))).toBe(true);
       expect(contenu?.welcome).not.toBe('');
-      expect(store.decryptMs()).not.toBeNull();
     },
     TIMEOUT,
   );
@@ -100,32 +98,18 @@ describe('pack-store.ts', () => {
   );
 
   it(
-    'UI-60 messages Sardine du pack ajoutés à la liste publique',
+    'UI-60 messagesFor ajoute les messages du pack, pour les 5 listes',
     async () => {
       const { store } = creerMagasin(fixtureOk);
-      expect(store.sardineMessages(messages.sardine)).toEqual(messages.sardine);
+      const base = ['public 1', 'public 2'];
+      const genres = ['sardine', 'won', 'suspense', 'levelUp', 'levelDown'] as const;
+      for (const genre of genres) expect(store.messagesFor(genre, base)).toEqual(base);
       await store.load(CODE);
-      const prives = store.content()?.messages.sardine ?? [];
-      expect(store.sardineMessages(messages.sardine)).toEqual([...messages.sardine, ...prives]);
-    },
-    TIMEOUT,
-  );
-
-  it(
-    'R-T8 pack-store : la durée ne compte que le déchiffrement, pas le téléchargement',
-    async () => {
-      let horloge = 0;
-      const store = createPackStore({
-        fetchPack: async () => {
-          horloge += 100_000; // téléchargement très lent
-          return fixtureOk();
-        },
-        createUrl: () => 'blob:x',
-        revokeUrl: () => {},
-        now: () => horloge,
-      });
-      expect(await store.load(CODE)).toBe('ok');
-      expect(store.decryptMs()).toBe(0);
+      for (const genre of genres) {
+        const prives = store.content()?.messages[genre] ?? [];
+        expect(prives.length).toBeGreaterThan(0);
+        expect(store.messagesFor(genre, base)).toEqual([...base, ...prives]);
+      }
     },
     TIMEOUT,
   );

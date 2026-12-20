@@ -36,7 +36,7 @@ export function updateHud(hud: HTMLElement, level: number, payout: number, total
   set('.total strong', formatCoins(total));
 }
 
-/** Zone de message d'une ligne (vide pour l'instant). */
+/** Zone de message : deux lignes réservées (quatre en paysage), le reste est coupé par la mise en page (UI-60). */
 export function renderMessage(text = ''): HTMLElement {
   const p = document.createElement('p');
   p.className = 'message';

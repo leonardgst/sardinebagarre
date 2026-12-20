@@ -2,14 +2,14 @@ import { expect, type Page, test } from '@playwright/test';
 import { initialGame } from '../../src/logic/game';
 import { formatCoins } from '../../src/ui/format';
 import { SAVE_KEY } from '../../src/ui/storage';
-import { messages, wonPayoutMessage } from '../../src/ui/texts.fr';
+import { boxFullMessage, wonPayoutMessage } from '../../src/ui/texts.fr';
 import {
   attendre,
   idsWhere,
   lireSauvegarde,
   ouvrir,
   ouvrirAvecSauvegarde,
-  ouvrirMenu,
+  passerBienvenue,
   repondre,
   roundForSeed,
   sauvegardeTexte,
@@ -47,12 +47,21 @@ async function toutRetourner(page: Page, game = initialGame()): Promise<void> {
   }
 }
 
-test('R-100 premier lancement : aucune sauvegarde, menu niveau 1, total 0', async ({ page }) => {
-  const erreurs = surveillerErreurs(page);
-  await ouvrirMenu(page, SEED, true);
-  await verifierMenu(page, 1, 0);
-  expect(await lireSauvegarde(page)).toBeNull();
-  expect(erreurs).toEqual([]);
+test.describe('premier lancement', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test('R-100 premier lancement : aucune sauvegarde écrite, menu niveau 1, total 0', async ({
+    page,
+  }) => {
+    const erreurs = surveillerErreurs(page);
+    await page.goto(`./?seed=${SEED}&debug=1`);
+    await page.locator('.bienvenue').waitFor();
+    expect(await lireSauvegarde(page)).toBeNull();
+    await page.locator('[data-action=later]').click();
+    await page.locator('.menu').waitFor();
+    await verifierMenu(page, 1, 0);
+    expect(erreurs).toEqual([]);
+  });
 });
 
 test("R-55 R-100 une défaite est sauvegardée avant l'animation", async ({ page }) => {
@@ -174,7 +183,7 @@ test('R-101 les champs hors jeu sont conservés', async ({ page }) => {
 
 test('CL-22 sauvegarde corrompue : pas de plantage', async ({ page }) => {
   const erreurs = surveillerErreurs(page);
-  await ouvrirAvecSauvegarde(page, SEED, '{pas du json');
+  await ouvrirAvecSauvegarde(page, SEED, '{pas du json', true, true);
   await verifierMenu(page, 1, 0);
   await lancer(page);
   expect(erreurs).toEqual([]);
@@ -182,7 +191,7 @@ test('CL-22 sauvegarde corrompue : pas de plantage', async ({ page }) => {
 
 test('CL-22 version inconnue : on garde le total', async ({ page }) => {
   const erreurs = surveillerErreurs(page);
-  await ouvrirAvecSauvegarde(page, SEED, '{"version":99,"coins":1234}');
+  await ouvrirAvecSauvegarde(page, SEED, '{"version":99,"coins":1234}', true, true);
   await verifierMenu(page, 1, 1234);
   expect(erreurs).toEqual([]);
 });
@@ -205,7 +214,8 @@ test('CL-22 stockage indisponible : le jeu tourne', async ({ page }) => {
     Storage.prototype.setItem = refuser;
   });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await ouvrirMenu(page, SEED, true);
+  await page.goto(`./?seed=${SEED}&debug=1`);
+  await passerBienvenue(page); // rien n'est lisible : la bienvenue s'affiche.
   await verifierMenu(page, 1, 0);
   await lancer(page);
   await toucher(page, sardineDe());
@@ -220,10 +230,10 @@ test('R-53 boîte pleine au lancement', async ({ page }) => {
   const erreurs = surveillerErreurs(page);
   await ouvrirAvecSauvegarde(page, SEED, sauvegardeTexte({ level: 3, coins: 50_000 }));
   await verifierMenu(page, 3, 50_000);
-  await expect(page.locator('.menu-message')).toHaveText(messages.boxFull);
+  await expect(page.locator('.menu-message')).toHaveText(boxFullMessage(true));
   await page.locator('[data-action=play]').click();
   await expect(page.locator('.board')).toHaveCount(0);
-  await expect(page.locator('.menu-message')).toHaveText(messages.boxFull);
+  await expect(page.locator('.menu-message')).toHaveText(boxFullMessage(true));
   expect(erreurs).toEqual([]);
 });
 
