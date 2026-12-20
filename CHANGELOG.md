@@ -1,5 +1,9 @@
 # Journal des versions
 
+## v1.0.0 — 2026-12-20
+- Première version complète : même jeu que la v1.0.0-rc.3, essayée sur iPhone.
+- Carte cadeau imprimable avec QR code (`docs/cadeau/carte-cadeau.html`).
+
 ## v1.0.0-rc.3 — 2026-12-20
 - Longs messages : texte plus petit dès 56 caractères, pour ne jamais être coupé sur iPhone SE.
 
