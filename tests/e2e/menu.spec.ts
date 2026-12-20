@@ -174,6 +174,29 @@ test('UI-01 le pack arrive pendant que le menu est affiché : seule la tête cha
   await expect(page.locator('img.menu-chien')).toHaveAttribute('alt', '');
 });
 
+test('UI-01 le pack arrive pendant « Quitter la table » : la tête est remplacée', async ({
+  page,
+}) => {
+  await servirPack(page);
+  let liberer: () => void = () => {};
+  const barriere = new Promise<void>((resolve) => {
+    liberer = resolve;
+  });
+  await page.route('**/pack/pack.bin', async (route) => {
+    await barriere;
+    await route.fallback();
+  });
+  await ouvrirAvecSauvegarde(page, SEED, sauvegardeTexte({}, { packCode: CODE_TEST }));
+  await expect(page.locator('svg.menu-chien')).toBeVisible();
+  await page.locator('[data-action=leave-table]').click();
+  await page.locator('[role=dialog]').waitFor();
+  liberer();
+  await expect(page.locator('img.menu-chien')).toHaveAttribute('src', /^blob:/, {
+    timeout: 30_000,
+  });
+  await expect(page.locator('[role=dialog]')).toBeVisible();
+});
+
 test("ADR-001 en développement, aucun service worker n'est enregistré", async ({ page }) => {
   await ouvrirMenu(page, SEED, true);
   const nombre = await page.evaluate(

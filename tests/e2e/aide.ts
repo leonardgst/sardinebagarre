@@ -68,6 +68,7 @@ export async function ouvrirAvecSauvegarde(
   seed: number,
   texte: string,
   debug = true,
+  passerLaBienvenue = false,
 ): Promise<void> {
   await ouvrirMenu(page, seed, debug);
   await page.evaluate(
@@ -75,10 +76,9 @@ export async function ouvrirAvecSauvegarde(
     [SAVE_KEY, texte],
   );
   await page.reload();
-  // Une sauvegarde illisible perd `welcomeSeen` : la bienvenue revient, on la passe.
-  await page.locator('.menu, .bienvenue').first().waitFor();
-  if (await page.locator('.bienvenue').count()) await passerBienvenue(page);
   await page.locator('.menu').waitFor();
+  // Une sauvegarde illisible perd `welcomeSeen` : la bienvenue revient, à passer sur demande.
+  if (passerLaBienvenue) await passerBienvenue(page);
 }
 
 /** Passe la bienvenue (« Plus tard ») et attend la fin du verrou anti-rebond du menu. */
@@ -144,21 +144,46 @@ export interface ScenarioSuspense {
  * Cherche une graine et une carte pour lesquelles `isSuspense` est vrai après avoir retourné
  * (par le raccourci de débogage) les cartes chiffrées de la ligne de la cible.
  * `sardine` : la cible est (ou n'est pas) la Sardine. La partie reste en cours.
+ * `valeur` : valeur exigée de la cible, qui ne doit pas être la première carte retournée.
  */
-export function scenarioSuspense(sardine: boolean): ScenarioSuspense {
+export function scenarioSuspense(sardine: boolean, valeur?: 1 | 2 | 3): ScenarioSuspense {
   for (let seed = 1; seed < 2000; seed++) {
     const round = roundForSeed(seed);
     for (let cible = 0; cible < 25; cible++) {
       const estSardine = round.board.cells[cible] === 'S';
       if (estSardine !== sardine) continue;
+      if (valeur !== undefined && round.board.cells[cible] !== valeur) continue;
       const ligne = Math.floor(cible / 5);
       const avant = idsWhere(round, (v) => v !== 'S').filter(
         (id) => Math.floor(id / 5) === ligne && id !== cible,
       );
       let etat = round;
       for (const id of avant) etat = flip(etat, id);
+      if (valeur !== undefined && etat.cardsFlipped === 0) continue;
       if (etat.status === 'PLAYING' && isSuspense(etat, cible)) return { seed, cible, avant };
     }
   }
   throw new Error('aucun scénario de suspense trouvé');
+}
+
+/**
+ * Cherche une graine où la dernière carte à retourner (un 2 ou un 3) déclenche le suspense :
+ * tout le reste est retourné d'avance (hors Sardines), et la touche gagne la partie.
+ */
+export function scenarioVictoireSuspense(): ScenarioSuspense {
+  for (let seed = 1; seed < 2000; seed++) {
+    const round = roundForSeed(seed);
+    for (const cible of idsWhere(round, (v) => v === 2 || v === 3)) {
+      const avant = idsWhere(round, (v) => v !== 'S').filter((id) => id !== cible);
+      let etat = round;
+      for (const id of avant) etat = flip(etat, id);
+      if (
+        etat.status === 'PLAYING' &&
+        isSuspense(etat, cible) &&
+        flip(etat, cible).status === 'WON'
+      )
+        return { seed, cible, avant };
+    }
+  }
+  throw new Error('aucun scénario de victoire sous suspense trouvé');
 }

@@ -53,7 +53,7 @@ export function bark(): void {
   }
 }
 
-/** R-90 : deux notes graves qui montent, un tremblement léger ; moins de 0,7 s. Même garde que `bark`. */
+/** R-90 : trois notes graves qui montent, 0,6 s en tout (moins de 0,7 s). Même garde que `bark`. */
 export function suspenseSound(): void {
   const audio = ctx;
   if (audio?.state !== 'running') return;

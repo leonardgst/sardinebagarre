@@ -113,3 +113,15 @@ _(remplies par le codeur s'il bloque ; l'humain ou Opus répond ici)_
 8. `ouvrirAvecSauvegarde` : passer la bienvenue seulement sur option explicite (tests CL-22).
 9. Tests manquants : victoire sous suspense, « Plus tard » pendant la vérification, bienvenue avec pack en 404.
 10. Commentaires d'`audio.ts` (trois notes) et JSDoc de `renderCodeSection`.
+
+### Corrections de relecture (2026-12-20, codeur)
+1. Suspense puis un 1 : le message est effacé après l'attente (`doFlip`). Test `R-90 suspense puis un 1`.
+2. `.message` : 2 lignes réservées en permanence (`height: 2.6em`, coupure à 2 lignes ; 4 lignes en paysage). Test avec un message de 94 caractères : hauteur constante, plateau immobile, ni coupure ni défilement.
+3. `.code-bienvenue` : `white-space: pre-line` (test sur le style calculé).
+4. `packError` remis à vide en quittant la bienvenue et à l'ouverture d'un écran (Réglages, Infos). Test `erreur de code : effacée en quittant la bienvenue`.
+5. Bienvenue relancée avec un code refusé ou un pack indisponible : l'erreur s'affiche (au lancement, elle reste muette hors de la bienvenue). Deux tests.
+6. `refreshCodeSection` remplace la tête quelle que soit la phase (dialogue « Quitter la table » inclus). Test dans `menu.spec.ts`.
+7. Bienvenue en paysage : deux colonnes (tête et titre à gauche, code et sortie à droite) ; « Plus tard » entièrement visible sans défiler, formulaire et erreur (test sur tous les profils).
+8. `ouvrirAvecSauvegarde(…, passerLaBienvenue = false)` : la bienvenue n'est passée que sur demande (3 tests CL-22 de `sauvegarde.spec.ts`).
+9. Tests ajoutés : victoire sous suspense, « Plus tard » pendant la vérification, bienvenue avec pack en 404.
+10. Commentaire d'`audio.ts` (trois notes) et JSDoc de `renderCodeSection` corrigés.

@@ -14,6 +14,7 @@ import {
   roundForSeed,
   sauvegardeTexte,
   scenarioSuspense,
+  scenarioVictoireSuspense,
   servirPack,
   surveillerErreurs,
   toucher,
@@ -37,8 +38,8 @@ async function ouvrirHorlogeFigee(page: Page, seed: number): Promise<void> {
   await page.clock.pauseAt(Date.now() + 60_000);
 }
 
-async function preparerSuspense(page: Page, sardine: boolean) {
-  const scenario = scenarioSuspense(sardine);
+async function preparerSuspense(page: Page, sardine: boolean, valeur?: 1 | 2 | 3) {
+  const scenario = scenarioSuspense(sardine, valeur);
   await ouvrirHorlogeFigee(page, scenario.seed);
   await page.evaluate((ids) => {
     for (const id of ids) window.__sb?.flip(id);
@@ -106,6 +107,76 @@ test('R-90 R-55 partie finie sauvegardée avant l’attente', async ({ page }) =
   await page.reload();
   await page.locator('.menu').waitFor();
   expect((await lireSauvegarde(page))?.history).toHaveLength(1);
+});
+
+test('R-90 suspense puis un 1 : le message de suspense disparaît', async ({ page }) => {
+  const { cible } = await preparerSuspense(page, false, 1);
+  await page.clock.runFor(400);
+  await toucher(page, cible);
+  await expect(message(page)).toHaveText(unDe(messages.suspense));
+  await page.clock.runFor(1500);
+  await expect(page.locator(`[data-id="${cible}"]`)).toHaveAttribute('data-state', 'shown');
+  await expect(message(page)).toHaveText('');
+});
+
+test('R-90 R-55 victoire sous suspense : sauvegardée, rien de dévoilé avant la carte', async ({
+  page,
+}) => {
+  const scenario = scenarioVictoireSuspense();
+  await ouvrirHorlogeFigee(page, scenario.seed);
+  await page.evaluate((ids) => {
+    for (const id of ids) window.__sb?.flip(id);
+  }, scenario.avant);
+  await page.clock.runFor(400);
+  await toucher(page, scenario.cible);
+  await expect(message(page)).toHaveText(unDe(messages.suspense));
+  expect((await lireSauvegarde(page))?.history).toEqual([
+    { outcome: 'WON', cardsFlipped: expect.any(Number), level: 1 },
+  ]);
+  await expect(page.locator(`[data-id="${scenario.cible}"]`)).toHaveAttribute(
+    'data-state',
+    'hidden',
+  );
+  await expect(page.locator('.bandeau')).toHaveCount(0);
+  await page.clock.runFor(1000);
+  await expect(page.locator('.bandeau-gagne')).toBeVisible();
+  await expect(message(page)).toHaveText(unDe(messages.won));
+});
+
+test('UI-60 message de 90 caractères : deux lignes, plateau immobile, sans défilement', async ({
+  page,
+}) => {
+  await ouvrir(page, SEED, true);
+  const plateau = page.locator('.board');
+  const avant = await plateau.boundingBox();
+  const hauteurVide = (await message(page).boundingBox())?.height ?? 0;
+  const long =
+    'Sardine te regarde avec ses grands yeux : elle sait que tu vas trouver la bonne carte ce soir.';
+  expect(long.length).toBeGreaterThanOrEqual(90);
+  await page.evaluate((t) => {
+    const m = document.querySelector('.message');
+    if (m) m.textContent = t;
+  }, long);
+  const apres = await plateau.boundingBox();
+  expect(apres).toEqual(avant);
+  const coupe = await message(page).evaluate(
+    (m) => m.scrollHeight > m.clientHeight + 1 || m.scrollWidth > m.clientWidth + 1,
+  );
+  expect(coupe).toBe(false);
+  // Deux lignes sont réservées en permanence : la hauteur ne change pas avec le texte.
+  const hauteur = (await message(page).boundingBox())?.height ?? 0;
+  expect(hauteur).toBe(hauteurVide);
+  const ligne = await message(page).evaluate((m) =>
+    Number.parseFloat(getComputedStyle(m).lineHeight),
+  );
+  expect(hauteur).toBeGreaterThanOrEqual(ligne * 2 - 1);
+  const defile = await page.evaluate(
+    () => document.documentElement.scrollHeight > window.innerHeight + 1,
+  );
+  expect(defile).toBe(false);
+  const bas = await page.locator('[data-action=quit]').boundingBox();
+  const vue = page.viewportSize();
+  expect((bas?.y ?? 0) + (bas?.height ?? 0)).toBeLessThanOrEqual(vue?.height ?? 0);
 });
 
 test('UI-60 victoire : message tiré dans la liste', async ({ page }) => {

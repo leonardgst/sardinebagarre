@@ -246,6 +246,7 @@ export function createController(
   }
 
   function leaveWelcome(): void {
+    packError = ''; // une erreur de code ne suit pas la joueuse hors de la bienvenue.
     options.onWelcomeSeen?.();
     lockInput();
     showMenu(menuNote());
@@ -319,6 +320,7 @@ export function createController(
     phase = 'screen';
     onWelcome = false;
     changingCode = false;
+    packError = '';
     options.onLeaveMenu?.();
     const screen = renderScreen(title, version, version === undefined ? undefined : codeSection());
     root.replaceChildren(screen);
@@ -345,14 +347,13 @@ export function createController(
       if (status) status.textContent = nextStatus?.textContent ?? '';
       existing.dataset.etat = next.dataset.etat ?? '';
     }
+    // UI-01, UI-05 : la tête suit le pack, même derrière un dialogue ouvert (sans effet ailleurs).
+    replaceHead(root, headUrl());
     if (onWelcome && phase === 'screen') {
-      // UI-05 : la tête et le bouton de sortie suivent l'état du code.
-      replaceHead(root, headUrl());
+      // UI-05 : le bouton de sortie suit l'état du code.
       root
         .querySelector('.bienvenue-sortie')
         ?.replaceChildren(welcomeButton(pack.content() !== null));
-    } else if (phase === 'menu') {
-      replaceHead(root, headUrl()); // UI-01 : pack chargé pendant que le menu est affiché.
     }
     refreshAlbum();
   }
@@ -383,7 +384,8 @@ export function createController(
     } else if (result === 'wrong' && fromLaunch) {
       options.onPackCode?.(null); // le pack a été refait avec un autre code.
     }
-    packError = fromLaunch ? '' : errorText(result);
+    // Au lancement, l'erreur ne se montre que sur la bienvenue : ailleurs, le code est oublié sans bruit.
+    packError = fromLaunch && !onWelcome ? '' : errorText(result);
     refreshCodeSection();
     return result;
   }
@@ -538,6 +540,7 @@ export function createController(
       setMessage(pickMessage(pack.messagesFor('suspense', messages.suspense), rngs.decor));
       suspenseSound();
       await wait(SUSPENSE_MS);
+      setMessage(''); // le message de suspense ne reste pas : la carte parle d'elle-même.
     }
     if (finished) phase = 'ending';
     const value = next.board.cells[id];

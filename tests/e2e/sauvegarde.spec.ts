@@ -183,7 +183,7 @@ test('R-101 les champs hors jeu sont conservés', async ({ page }) => {
 
 test('CL-22 sauvegarde corrompue : pas de plantage', async ({ page }) => {
   const erreurs = surveillerErreurs(page);
-  await ouvrirAvecSauvegarde(page, SEED, '{pas du json');
+  await ouvrirAvecSauvegarde(page, SEED, '{pas du json', true, true);
   await verifierMenu(page, 1, 0);
   await lancer(page);
   expect(erreurs).toEqual([]);
@@ -191,7 +191,7 @@ test('CL-22 sauvegarde corrompue : pas de plantage', async ({ page }) => {
 
 test('CL-22 version inconnue : on garde le total', async ({ page }) => {
   const erreurs = surveillerErreurs(page);
-  await ouvrirAvecSauvegarde(page, SEED, '{"version":99,"coins":1234}');
+  await ouvrirAvecSauvegarde(page, SEED, '{"version":99,"coins":1234}', true, true);
   await verifierMenu(page, 1, 1234);
   expect(erreurs).toEqual([]);
 });

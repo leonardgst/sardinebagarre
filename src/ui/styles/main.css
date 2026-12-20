@@ -295,12 +295,17 @@ body {
 .message {
   grid-area: message;
   text-align: center;
-  min-height: 1.4em;
   font-size: 16px;
+  line-height: 1.3;
   font-style: italic;
-  white-space: nowrap;
+  /* UI-60 : deux lignes réservées en permanence, le plateau ne bouge pas. */
+  height: 2.6em;
   overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 .actions {
   grid-area: actions;
@@ -384,7 +389,9 @@ body {
     grid-column: 1 / -1;
   }
   .message {
-    white-space: normal;
+    height: 5.2em;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
     align-self: center;
   }
 }
@@ -708,6 +715,7 @@ body {
 }
 .code-bienvenue {
   font-size: 17px;
+  white-space: pre-line;
   overflow-wrap: anywhere;
 }
 /* UI-05 : bienvenue ; « Plus tard » est un lien discret, « Commencer » un bouton doré. */
@@ -805,6 +813,36 @@ body {
   .bienvenue .menu-chien {
     width: 56px;
     height: 56px;
+  }
+  /* UI-05 : deux colonnes (tête et titre, puis code et sortie) : « Plus tard » sans défiler. */
+  .menu.bienvenue {
+    display: grid;
+    grid-template-columns: 1fr 1.5fr;
+    grid-template-rows: auto auto auto;
+    grid-template-areas: "chien code" "titre code" ". sortie";
+    align-content: center;
+    align-items: center;
+    column-gap: 20px;
+    row-gap: 6px;
+  }
+  .menu.bienvenue > * {
+    margin: 0;
+  }
+  .bienvenue .menu-chien {
+    grid-area: chien;
+    justify-self: center;
+    align-self: end;
+  }
+  .bienvenue h2 {
+    grid-area: titre;
+    align-self: start;
+  }
+  .bienvenue .code-secret {
+    grid-area: code;
+  }
+  .bienvenue-sortie {
+    grid-area: sortie;
+    align-self: start;
   }
   .menu h1 {
     font-size: 24px;

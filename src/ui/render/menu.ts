@@ -73,7 +73,6 @@ export type CodeSectionState =
   | { readonly kind: 'checking' }
   | { readonly kind: 'accepted'; readonly welcome: string };
 
-/** UI-04 : saisir ou changer le code secret. Le champ est toujours vide. */
 export interface CodeSectionOptions {
   /** Libellé du champ (par défaut « Code secret de ta carte cadeau »). */
   readonly label?: string;
@@ -81,6 +80,7 @@ export interface CodeSectionOptions {
   readonly canChange?: boolean;
 }
 
+/** UI-04, UI-05 : saisir ou changer le code secret. Le champ est toujours vide. */
 export function renderCodeSection(
   state: CodeSectionState,
   options: CodeSectionOptions = {},
