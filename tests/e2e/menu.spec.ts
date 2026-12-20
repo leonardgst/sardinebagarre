@@ -53,7 +53,8 @@ test('UI-01 Album, Infos, Réglages puis Retour', async ({ page }) => {
     await page.locator(`[data-action=${action}]`).click();
     await expect(page.locator('.ecran h2')).toHaveText(titre);
     // Réglages a sa section « Code secret » (T-017) ; l'Album sans code invite à le saisir (R-114).
-    if (action === 'infos') await expect(page.locator('.ecran-texte')).toHaveText('Bientôt ici.');
+    if (action === 'infos')
+      await expect(page.locator('.infos-page h3')).toHaveText('Comment jouer');
     else if (action === 'album')
       await expect(page.locator('.ecran-texte')).toHaveText(texts.albumNoCode);
     else await expect(page.locator('.code-secret')).toBeVisible();

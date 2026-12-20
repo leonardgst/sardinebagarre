@@ -1,6 +1,12 @@
 /** UI-50 : aboiement synthétisé (Web Audio). Le contexte naît au premier geste (iOS). */
 
 let ctx: AudioContext | null = null;
+/** UI-04 : son coupé dans Réglages → aucun son ne part (le contexte reste prêt pour la réactivation). */
+let enabled = true;
+
+export function setSoundEnabled(on: boolean): void {
+  enabled = on;
+}
 
 type AudioWindow = Window & { webkitAudioContext?: typeof AudioContext };
 
@@ -21,7 +27,7 @@ export function unlockAudio(): void {
 /** Deux « wouf » courts : bruit filtré passe-bande et enveloppe. */
 export function bark(): void {
   const audio = ctx;
-  if (audio?.state !== 'running') return;
+  if (!enabled || audio?.state !== 'running') return;
   try {
     const length = Math.floor(audio.sampleRate * 0.12);
     const buffer = audio.createBuffer(1, length, audio.sampleRate);
@@ -56,7 +62,7 @@ export function bark(): void {
 /** R-90 : trois notes graves qui montent, 0,6 s en tout (moins de 0,7 s). Même garde que `bark`. */
 export function suspenseSound(): void {
   const audio = ctx;
-  if (audio?.state !== 'running') return;
+  if (!enabled || audio?.state !== 'running') return;
   try {
     const start = audio.currentTime + 0.01;
     for (const [i, freq] of [196, 233.08, 277.18].entries()) {
@@ -83,7 +89,7 @@ export function suspenseSound(): void {
 /** R-112 : trois notes montantes (do, mi, sol), moins de 0,5 s. Même garde que `bark`. */
 export function unlockSound(): void {
   const audio = ctx;
-  if (audio?.state !== 'running') return;
+  if (!enabled || audio?.state !== 'running') return;
   try {
     const start = audio.currentTime + 0.01;
     for (const [i, freq] of [523.25, 659.25, 783.99].entries()) {

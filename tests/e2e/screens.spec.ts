@@ -249,3 +249,27 @@ test('@screens suspense', async ({ page }, testInfo) => {
   await page.locator('.message', { hasText: /\S/ }).waitFor();
   await page.screenshot({ path: chemin(testInfo.project.name, '16-suspense.png') });
 });
+
+test('@screens infos : les trois pages', async ({ page }, testInfo) => {
+  await ouvrirMenu(page, SEED, true);
+  await page.locator('[data-action=infos]').click();
+  await page.locator('.infos').waitFor();
+  for (const [cle, nom] of [
+    ['play', '17a-infos-comment-jouer.png'],
+    ['tips', '17b-infos-astuces.png'],
+    ['memo', '17c-infos-memo.png'],
+  ] as const) {
+    await page.locator(`[data-action=infos-${cle}]`).click();
+    await page.locator(`[data-action=infos-${cle}][aria-current=page]`).waitFor();
+    await page.screenshot({ path: chemin(testInfo.project.name, nom) });
+  }
+});
+
+test('@screens réglages : son coupé', async ({ page }, testInfo) => {
+  await ouvrirMenu(page, SEED, true);
+  await page.locator('[data-action=settings]').click();
+  await page.locator('.ecran').waitFor();
+  await page.locator('[data-action=toggle-sound]').click();
+  await page.locator('[data-action=toggle-sound][aria-pressed=false]').waitFor();
+  await page.screenshot({ path: chemin(testInfo.project.name, '17d-reglages-son-coupe.png') });
+});

@@ -1,8 +1,13 @@
 import { formatCoins } from '../format';
-import { packTexts, playButtonLabel, texts, versionLabel, welcomeTexts } from '../texts.fr';
+import {
+  packTexts,
+  playButtonLabel,
+  soundLabel,
+  texts,
+  versionLabel,
+  welcomeTexts,
+} from '../texts.fr';
 import { headFigure } from './board';
-
-export type ScreenName = 'infos' | 'settings';
 
 function button(action: string, label: string): HTMLButtonElement {
   const b = document.createElement('button');
@@ -127,30 +132,41 @@ export function renderCodeSection(
   return section;
 }
 
-/** Écran provisoire (Infos, Réglages) : un titre, une phrase et Retour. */
-export function renderScreen(
-  title: string,
-  version?: string,
-  codeSection?: HTMLElement,
+/** UI-04 : bouton du son ; `aria-pressed` suit l'état. */
+function soundButton(on: boolean): HTMLButtonElement {
+  const b = button('toggle-sound', soundLabel(on));
+  b.setAttribute('aria-pressed', String(on));
+  return b;
+}
+
+/** Met à jour le bouton du son en place (le champ du code n'est pas touché). */
+export function updateSoundButton(root: ParentNode, on: boolean): void {
+  const b = root.querySelector<HTMLElement>('[data-action=toggle-sound]');
+  if (!b) return;
+  b.textContent = soundLabel(on);
+  b.setAttribute('aria-pressed', String(on));
+}
+
+/** UI-04 : Réglages (son, code secret, version) puis Retour. */
+export function renderSettings(
+  version: string,
+  codeSection: HTMLElement,
+  sound: boolean,
 ): HTMLElement {
   const screen = document.createElement('main');
   screen.className = 'menu ecran';
   const h = document.createElement('h2');
-  h.textContent = title;
+  h.textContent = texts.settings;
+  const reglages = document.createElement('div');
+  reglages.className = 'menu-boutons reglage-son';
+  reglages.append(soundButton(sound));
+  const v = document.createElement('p');
+  v.className = 'ecran-version';
+  v.textContent = versionLabel(version);
   const nav = document.createElement('nav');
   nav.className = 'menu-boutons';
   nav.append(button('back', texts.back));
-  if (version === undefined) {
-    const p = document.createElement('p');
-    p.className = 'ecran-texte';
-    p.textContent = texts.soon;
-    screen.append(h, p, nav);
-  } else {
-    const v = document.createElement('p');
-    v.className = 'ecran-version';
-    v.textContent = versionLabel(version);
-    screen.append(h, ...(codeSection ? [codeSection] : []), v, nav);
-  }
+  screen.append(h, reglages, codeSection, v, nav);
   return screen;
 }
 

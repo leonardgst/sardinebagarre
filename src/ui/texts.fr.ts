@@ -16,7 +16,6 @@ export const texts = {
   infos: 'Infos',
   settings: 'Réglages',
   leaveTable: 'Quitter la table',
-  soon: 'Bientôt ici.',
   back: 'Retour',
   /** R-114 : album sans code secret. */
   albumNoCode: 'Entre le code secret de ta carte cadeau',
@@ -173,6 +172,49 @@ export const welcomeTexts = {
   later: 'Plus tard',
   start: 'Commencer',
 } as const;
+
+/** UI-04 : bouton du son (Réglages). */
+export function soundLabel(on: boolean): string {
+  return on ? 'Son : activé' : 'Son : coupé';
+}
+
+export type InfosPageKey = 'play' | 'tips' | 'memo';
+
+/** UI-03 : les trois pages d'aide ; un paragraphe par puce. */
+export const infosPages: Readonly<
+  Record<InfosPageKey, { readonly title: string; readonly paragraphs: readonly string[] }>
+> = {
+  play: {
+    title: 'Comment jouer',
+    paragraphs: [
+      'Retourne les cartes pour gagner des jetons. La première te donne sa valeur ; les suivantes multiplient ton gain par 1, 2 ou 3.',
+      'Attention à Sardine ! Si tu la trouves, elle te prend tous les jetons de la partie. Ton total, lui, ne bouge pas.',
+      'Trouve tous les 2 et les 3 pour gagner la partie.',
+      'Tu préfères ne pas risquer ? Touche « Quitter » pour garder les jetons de la partie.',
+    ],
+  },
+  tips: {
+    title: 'Astuces',
+    paragraphs: [
+      "Au bout de chaque ligne et de chaque colonne, le grand nombre est la somme des cartes. À côté de la tête de chien, c'est le nombre de Sardines.",
+      '0 Sardine ? Tu peux tout retourner sans risque.',
+      "Si la somme et le nombre de Sardines font 5 ensemble, il n'y a que des 1 et des Sardines : rien d'intéressant à y gagner.",
+      'Si tu perds ou si tu quittes après avoir retourné peu de cartes, tu peux redescendre de niveau. Les 1 comptent aussi.',
+      'Pour atteindre le niveau 8 : cinq parties de suite sans perdre, avec au moins 8 cartes retournées à chaque fois, la dernière au niveau 5 ou plus.',
+    ],
+  },
+  memo: {
+    title: 'Le mémo',
+    paragraphs: [
+      "Touche « Mémo », puis une carte, et note ce qu'elle cache peut-être : S pour Sardine, 1, 2 ou 3.",
+      "Touche encore une marque pour l'effacer.",
+      "Touche « Fermer » pour recommencer à retourner des cartes. Tes marques restent affichées jusqu'à la fin de la partie.",
+    ],
+  },
+};
+
+/** Ordre des onglets d'Infos. */
+export const infosOrder: readonly InfosPageKey[] = ['play', 'tips', 'memo'];
 
 /** UI-04, R-124 : section « Code secret » des Réglages. */
 export const packTexts = {

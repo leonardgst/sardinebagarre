@@ -36,6 +36,11 @@ const controller = createController(root, rngs, {
   },
   initialGame: save.game,
   welcomeSeen: save.welcomeSeen,
+  sound: save.settings.sound,
+  onSoundChange(sound) {
+    save = { ...save, settings: { ...save.settings, sound } }; // reducedMotion reste tel quel.
+    writeSave(save);
+  },
   onWelcomeSeen() {
     save = { ...save, welcomeSeen: true };
     writeSave(save);

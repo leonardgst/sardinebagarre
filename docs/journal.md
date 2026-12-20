@@ -170,3 +170,5 @@ _(aucune)_
 - 2026-12-20 — humain — Légendes écrites, pack refait (`npm run pack`) ; à commiter avec la version candidate.
 - 2026-12-20 — relecteur — T-019 relue : 🟡 (10 points non bloquants, tous confiés au codeur).
 - 2026-12-20 — Opus — T-020 planifiée (UI-03, son de UI-04).
+- 2026-12-20 — codeur — T-019 : corrections de relecture (10 points : message de suspense effacé, message sur 2 lignes réservées, retours à la ligne du code, erreur de code effacée ou affichée au relancement, tête remplacée derrière un dialogue, bienvenue en paysage sur deux colonnes, `ouvrirAvecSauvegarde` explicite, 7 tests ajoutés) ; check OK.
+- 2026-12-20 — codeur — T-020 : trois pages Infos (onglets) et bouton du son dans Réglages (sauvegardé, aucun son coupé) ; 3 tests unitaires, 6 e2e, captures 17a à 17d ; check et build OK. Reste : relecture, e2e complet à la revue générale, recette iPhone (son).

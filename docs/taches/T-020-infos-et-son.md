@@ -2,7 +2,7 @@
 
 | Champ | Valeur |
 |---|---|
-| Statut | planifiée |
+| Statut | implémentée, en attente de relecture |
 | Étape du plan | 4.2 (Infos, son), 4.5 (bouton muet) |
 | Branche | `t-020-infos-et-son` (depuis T-019) |
 | Estimation | S |
@@ -66,10 +66,10 @@ La joueuse trouve dans Infos trois pages courtes d'aide, et peut couper tous les
 | `UI-04 changer le son garde jetons, album, code` | reste de la sauvegarde identique |
 
 ## Critères d'acceptation
-- [ ] `npm run check` et `npm run build` passent
-- [ ] Suite e2e complète verte
-- [ ] `grep -rn "Bientôt" src` ne renvoie rien
-- [ ] Captures ouvertes : les trois pages et Réglages, sur les 5 profils
+- [x] `npm run check` et `npm run build` passent
+- [ ] Suite e2e complète verte (non rejouée ici : à faire à la revue générale ; specs nouveaux et modifiés verts sur les 5 profils)
+- [x] `grep -rn "Bientôt" src` ne renvoie rien
+- [x] Captures ouvertes : les trois pages et Réglages (ouvertes : iphone-se, iphone-15-paysage, mac ; générées sur les 5 profils)
 
 ## Pièges connus
 - Les onglets passent par `[data-action]` ; double toucher et `lockInput()` comme sur les autres écrans.
@@ -81,7 +81,18 @@ La joueuse trouve dans Infos trois pages courtes d'aide, et peut couper tous les
 _(remplies par le codeur s'il bloque ; l'humain ou Opus répond ici)_
 
 ## Compte rendu
-_(rempli par le codeur)_
+**Fait**
+- Infos (UI-03) : `render/infos.ts` (trois onglets `infos-play|tips|memo`, `aria-current="page"`, texte changé en place, Retour) ; textes exacts dans `texts.fr.ts` (`infosPages`), `texts.soon` supprimé.
+- Son (UI-04) : bouton `toggle-sound` (`aria-pressed`, « Son : activé / coupé ») dans Réglages, mis à jour en place (le champ du code n'est pas redessiné) ; `audio.ts` `setSoundEnabled` (aboiement, déblocage et suspense muets, contexte audio conservé pour la réactivation).
+- Contrôleur : options `sound` (défaut `true`) et `onSoundChange` ; `main.ts` sauvegarde `settings.sound` sans toucher `reducedMotion`. La valeur est appliquée au lancement par le contrôleur (`setSoundEnabled` à la création).
+- `renderScreen` remplacé par `renderSettings` ; `showScreen` par `showSettings` et `showInfos`.
+
+**Résultats** : `npm run check` OK (504 tests unitaires), `npm run build` OK, `grep Bientôt src` vide. E2E : `infos-son`, `menu`, `miseajour` sur les 5 profils : 115 passés ; captures 14a/14b/17a à 17d régénérées (5 profils) et ouvertes.
+
+**Tests** : 3 unitaires (`tests/ui/audio.test.ts`), 6 e2e (`infos-son.spec.ts`), `menu.spec.ts` adapté, 2 captures ajoutées à `screens.spec.ts`.
+
+**Écarts** : aucun changement de spécification. Pas de `lockInput()` à l'ouverture d'Infos : les tests existants cliquent Retour immédiatement, comme pour Réglages ; la garde `locked()` de l'écran reste en place. Le code a été écrit avant les tests unitaires du son (pas de rouge d'abord pour cette tâche). Son réel non écouté (Playwright sans audio) ; suite e2e complète non lancée (demande de la session principale).
+
 
 ## Relecture
 _(verdict du relecteur, avec la date)_

@@ -10,7 +10,7 @@ import {
 import { flip, isSuspense, quit, toggleMemo } from '../logic/round';
 import type { GameState, MemoMark, Rng, RoundState } from '../logic/types';
 import { play, scale, setFast, skip, tween, wait } from './anim';
-import { bark, suspenseSound, unlockAudio, unlockSound } from './audio';
+import { bark, setSoundEnabled, suspenseSound, unlockAudio, unlockSound } from './audio';
 import { installInput } from './input';
 import { normalizeCode } from './pack';
 import { createPackStore, type PackResult, type PackStore } from './pack-store';
@@ -18,17 +18,20 @@ import { type AlbumView, renderAlbum, renderPhotoViewer } from './render/album';
 import { dogHead, renderBoard, renderCard } from './render/board';
 import { renderDialog } from './render/dialog';
 import { renderActions, renderHud, renderMessage, updateHud, updateMemoPanel } from './render/hud';
+import { renderInfos, showInfosPage } from './render/infos';
 import {
   renderCodeSection,
   renderMenu,
-  renderScreen,
+  renderSettings,
   renderWelcome,
   replaceHead,
+  updateSoundButton,
   welcomeButton,
 } from './render/menu';
 import {
   buyQuestion,
   firstCardMessage,
+  infosOrder,
   leaveTableQuestion,
   levelChangeMessages,
   messages,
@@ -37,7 +40,6 @@ import {
   pickMessage,
   playQuestion,
   quitQuestion,
-  texts,
   welcomeTexts,
   wonPayoutMessage,
 } from './texts.fr';
@@ -83,6 +85,10 @@ export interface ControllerOptions {
   welcomeSeen?: boolean;
   /** UI-05 : « Plus tard » ou « Commencer ». À sauvegarder (`welcomeSeen`). */
   onWelcomeSeen?: () => void;
+  /** UI-04 : son activé (par défaut oui). */
+  sound?: boolean;
+  /** UI-04 : le joueur change le son dans Réglages. À sauvegarder (`settings.sound`). */
+  onSoundChange?: (on: boolean) => void;
   /** R-124 : contenu du pack (par défaut, un magasin vide qui charge `pack/pack.bin`). */
   pack?: PackStore;
   /** R-101, R-124 : code accepté (normalisé), ou `null` s'il ne marche plus. À sauvegarder. */
@@ -119,6 +125,8 @@ export function createController(
   let dialogEl: HTMLElement | null = null;
   let beforeDialog: Phase = 'menu';
   const pack = options.pack ?? createPackStore();
+  let soundOn = options.sound ?? true;
+  setSoundEnabled(soundOn);
   let packBusy = false;
   /** « Changer le code » : le champ reste affiché même si un pack est déjà chargé. */
   let changingCode = false;
@@ -316,14 +324,31 @@ export function createController(
     lockInput();
   }
 
-  function showScreen(title: string, version?: string): void {
+  function showSettings(): void {
     phase = 'screen';
     onWelcome = false;
     changingCode = false;
     packError = '';
     options.onLeaveMenu?.();
-    const screen = renderScreen(title, version, version === undefined ? undefined : codeSection());
-    root.replaceChildren(screen);
+    root.replaceChildren(renderSettings(__APP_VERSION__, codeSection(), soundOn));
+  }
+
+  /** UI-03 : Infos s'ouvre sur « Comment jouer ». */
+  function showInfos(): void {
+    phase = 'screen';
+    onWelcome = false;
+    changingCode = false;
+    packError = '';
+    options.onLeaveMenu?.();
+    root.replaceChildren(renderInfos('play'));
+  }
+
+  /** UI-04 : le choix est appliqué et sauvegardé ; seul le bouton est redessiné. */
+  function toggleSound(): void {
+    soundOn = !soundOn;
+    setSoundEnabled(soundOn);
+    options.onSoundChange?.(soundOn);
+    updateSoundButton(root, soundOn);
   }
 
   function codeSection(): HTMLElement {
@@ -650,10 +675,10 @@ export function createController(
       if (canStartRound(game)) startNewRound();
       else showMenu(messages.boxFull);
     } else if (name === 'album') showAlbum();
-    else if (name === 'infos') showScreen(texts.infos);
+    else if (name === 'infos') showInfos();
     else if (name === 'settings') {
       settingsFrom = 'menu';
-      showScreen(texts.settings, __APP_VERSION__);
+      showSettings();
     } else if (name === 'leave-table') openDialog('leave', leaveTableQuestion);
   }
 
@@ -686,7 +711,12 @@ export function createController(
           if (onWelcome) leaveWelcome();
         } else if (name === 'settings') {
           settingsFrom = 'album';
-          showScreen(texts.settings, __APP_VERSION__);
+          showSettings();
+        } else if (name === 'toggle-sound') {
+          toggleSound();
+        } else if (name.startsWith('infos-')) {
+          const key = infosOrder.find((k) => k === name.slice(6));
+          if (key) showInfosPage(root, key);
         } else if (name === 'buy') {
           const photos = pack.content()?.photos;
           const next = photos ? nextPhoto(photos, game.album) : null;
