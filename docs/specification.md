@@ -309,11 +309,11 @@ Formulé simplement :
 ### 10.1 Écrans
 | ID | Écran | Contenu |
 |---|---|---|
-| UI-01 | **Accueil / menu** | Titre « Sardinebagarre », niveau courant, total de jetons. Boutons : **Jouer** (intitulé « Jouer au niveau {n} », lance la partie directement, ADR-019), **Album** (§12), **Infos** (sous-menu : Comment jouer / Astuces / Le mémo), **Réglages**, **Quitter la table** (R-67) |
+| UI-01 | **Accueil / menu** | Tête de Sardine au-dessus du titre (photo ronde du pack quand le code est saisi et le pack chargé, tête dessinée sinon, ADR-020), titre « Sardinebagarre », niveau courant, total de jetons. Boutons : **Jouer** (intitulé « Jouer au niveau {n} », lance la partie directement, ADR-019), **Album** (§12), **Infos** (sous-menu : Comment jouer / Astuces / Le mémo), **Réglages**, **Quitter la table** (R-67) |
 | UI-02 | **Jeu** | Bandeau : « Niveau {n} », **Jetons de la partie** (5 chiffres), **Total** (5 chiffres). Plateau 5 × 5 + 5 indicateurs de ligne (à droite) + 5 indicateurs de colonne (en bas). Boutons : **Mémo**, **Quitter**. Zone de message (une ligne) |
 | UI-03 | **Infos** | 3 pages de texte original, inspirées des écrans d'aide de la DS : **« Comment jouer »** (règles et jetons), **« Astuces »** (lecture des indicateurs et règle du niveau 8), **« Le mémo »**. Courtes : ma sœur connaît très bien le jeu |
 | UI-04 | **Réglages** | Son (on/off) ; animations réduites (valeur par défaut : la préférence système `prefers-reduced-motion` ; dès que le joueur change ce réglage dans l'app, son choix la remplace) ; **code secret** (saisir ou changer, §13) ; records (R-72) ; vider la boîte à jetons ; effacer toute la progression ; version de l'app ; crédits |
-| UI-05 | **Bienvenue** (1ᵉʳ lancement) | « Entre le code secret de ta carte cadeau » (champ + bouton, lien « plus tard »), puis le **message personnel** contenu dans le pack (§13) et le bouton « Commencer » |
+| UI-05 | **Bienvenue** (1ᵉʳ lancement) | « Entre le code secret de ta carte cadeau » (champ + bouton, lien « plus tard »), puis le **message personnel** contenu dans le pack (§13) et le bouton « Commencer ». Reprise et `welcomeSeen` : ADR-020 |
 | UI-06 | **Album** | Voir §12 |
 
 ### 10.2 Mise en page
@@ -348,7 +348,7 @@ Retournement, refus, sélection (bouton), marque de mémo, tic de jeton, encaiss
 
 ### 10.6 Textes (originaux, `src/ui/texts.fr.ts`)
 Exemples : « Jouer au niveau {n} ? », « {v} ! Tu gagnes {n} jeton(s) ! », « ×{v} ! Tu as maintenant {n} jetons ! », « Wouf ! Sardine t'a tout pris. 0 jeton. », « Gagné ! Tu as trouvé tous les 2 et les 3. », « Tu remportes {n} jeton(s) ! », « Niveau {n} atteint ! », « Retour au niveau {n}. ». Accord du pluriel géré (`jeton` / `jetons`).
-- **UI-60 Messages personnalisables** : les messages d'ambiance (Sardine trouvée, victoire, suspense, montée et descente de niveau) sont des **listes** dans lesquelles le jeu tire au hasard. Les listes de base sont dans `texts.fr.ts` (public). Le pack personnel (§13) peut **ajouter** des messages privés (prénoms, blagues de famille) à chaque liste.
+- **UI-60 Messages personnalisables** : les messages d'ambiance (Sardine trouvée, victoire, suspense, montée et descente de niveau) sont des **listes** dans lesquelles le jeu tire au hasard. Les listes de base sont dans `texts.fr.ts` (public). Le pack personnel (§13) peut **ajouter** des messages privés (prénoms, blagues de famille) à chaque liste. Affichage des messages privés de niveau et du suspense : ADR-020.
 
 ---
 

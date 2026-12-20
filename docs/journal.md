@@ -24,6 +24,7 @@
 | T-016 | Fabriquer et lire le pack chiffré (sans interface) | terminée |
 | T-017 | Brancher le pack chiffré dans le jeu | terminée (v0.7.0, recette avec le vrai pack OK en v0.7.1) |
 | T-018 | Afficher l'album et acheter les photos | terminée (v0.8.0, recette iPhone à faire) |
+| T-019 | Bienvenue, messages, tête de Sardine sur le menu, retrait du diagnostic | planifiée |
 
 ## Questions ouvertes
 _(aucune)_
@@ -162,3 +163,5 @@ _(aucune)_
 - 2026-12-19 — codeur — T-018 : corrections de relecture 1 à 6 (CL-19 avec horloge simulée, Retour de Réglages vers l'album, cadre sans débordement, 3 colonnes sur Mac, tests double toucher, simplifications) ; check OK, e2e OK.
 - 2026-12-20 — relecteur — T-018 relue : ✅ (4 mineurs notés dans la fiche, non corrigés).
 - 2026-12-20 — Opus — T-018 : e2e complet OK (633 passés), fusion et publication en v0.8.0. Reste : recette iPhone (achat, son, plein écran en paysage, hors ligne), puis 4.2 Bienvenue simple.
+- 2026-12-20 — humain — v0.8.0 essayée sur iPhone : OK.
+- 2026-12-20 — Opus — T-019 planifiée (étapes 4.2 Bienvenue, 4.3, R-90, retrait de T-015, 2 défauts de T-018) ; ADR-020, spec UI-01, UI-05 et UI-60 annotées.
