@@ -102,4 +102,14 @@ _(remplies par le codeur s'il bloque ; l'humain ou Opus répond ici)_
 **Écarts** : aucun choix hors fiche. Le jingle de suspense n'a pas pu être écouté (Playwright n'a pas de son).
 
 ## Relecture
-_(verdict du relecteur, avec la date)_
+2026-12-20 — relecteur — 🟡 rien de bloquant. À corriger (décision Opus : les dix points) :
+1. Suspense puis un 1 (pas la première carte) : le message de suspense reste affiché. L'effacer après l'attente ; test.
+2. Ligne de message coupée au-delà d'environ 50 caractères en portrait : autoriser 2 lignes, hauteur réservée en permanence pour que le plateau ne bouge pas, sans défilement sur iPhone SE ; test avec un message de 90 caractères.
+3. `.code-bienvenue` : garder les retours à la ligne (`white-space: pre-line`).
+4. Erreur de code qui persiste : remettre `packError` à vide en quittant la bienvenue et en ouvrant Réglages.
+5. Bienvenue relancée avec un code refusé ou un pack indisponible : afficher l'erreur.
+6. Pack chargé pendant le dialogue « Quitter la table » : remplacer la tête quand même.
+7. « Plus tard » visible sans défiler en paysage (iPhone 15).
+8. `ouvrirAvecSauvegarde` : passer la bienvenue seulement sur option explicite (tests CL-22).
+9. Tests manquants : victoire sous suspense, « Plus tard » pendant la vérification, bienvenue avec pack en 404.
+10. Commentaires d'`audio.ts` (trois notes) et JSDoc de `renderCodeSection`.

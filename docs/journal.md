@@ -25,6 +25,7 @@
 | T-017 | Brancher le pack chiffré dans le jeu | terminée (v0.7.0, recette avec le vrai pack OK en v0.7.1) |
 | T-018 | Afficher l'album et acheter les photos | terminée (v0.8.0, recette iPhone à faire) |
 | T-019 | Bienvenue, messages, tête de Sardine sur le menu, retrait du diagnostic | planifiée |
+| T-020 | Pages Infos et bouton du son | planifiée |
 
 ## Questions ouvertes
 _(aucune)_
@@ -166,3 +167,6 @@ _(aucune)_
 - 2026-12-20 — humain — v0.8.0 essayée sur iPhone : OK.
 - 2026-12-20 — Opus — T-019 planifiée (étapes 4.2 Bienvenue, 4.3, R-90, retrait de T-015, 2 défauts de T-018) ; ADR-020, spec UI-01, UI-05 et UI-60 annotées.
 - 2026-12-20 — codeur — T-019 : bienvenue (UI-05), tête sur le menu, messages (UI-60) avec `messagesFor`, suspense (R-90), retrait du diagnostic T-015, 2 défauts de T-018 (plein écran paysage, Quitter la table boîte pleine) ; e2e adaptés (`storageState` avec `welcomeSeen`). Reste : relecture, recette iPhone (jingle de suspense à écouter).
+- 2026-12-20 — humain — Légendes écrites, pack refait (`npm run pack`) ; à commiter avec la version candidate.
+- 2026-12-20 — relecteur — T-019 relue : 🟡 (10 points non bloquants, tous confiés au codeur).
+- 2026-12-20 — Opus — T-020 planifiée (UI-03, son de UI-04).
