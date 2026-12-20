@@ -17,7 +17,14 @@ import { createPackStore, type PackResult, type PackStore } from './pack-store';
 import { type AlbumView, renderAlbum, renderPhotoViewer } from './render/album';
 import { dogHead, renderBoard, renderCard } from './render/board';
 import { renderDialog } from './render/dialog';
-import { renderActions, renderHud, renderMessage, updateHud, updateMemoPanel } from './render/hud';
+import {
+  renderActions,
+  renderHud,
+  renderMessage,
+  updateHud,
+  updateMemoPanel,
+  writeMessage,
+} from './render/hud';
 import { renderInfos, showInfosPage } from './render/infos';
 import {
   renderCodeSection,
@@ -172,7 +179,7 @@ export function createController(
     table.querySelector<HTMLElement>(`.card[data-id="${id}"]`);
   const headUrl = (): string | null => pack.content()?.headUrl ?? null;
   const setMessage = (text: string): void => {
-    message.textContent = text;
+    writeMessage(message, text);
   };
   const refreshHud = (): void => updateHud(hud, shown.level, shown.payout, shown.total);
   const drawBoard = (): void => {
