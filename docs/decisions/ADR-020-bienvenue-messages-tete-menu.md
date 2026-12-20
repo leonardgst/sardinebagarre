@@ -1,6 +1,6 @@
 # ADR-020 — Bienvenue, messages d'ambiance et tête de Sardine sur le menu
 
-- **Statut** : acceptée pour la tête sur le menu ; proposée pour le reste (à confirmer par l'humain à la recette de la version candidate)
+- **Statut** : acceptée (recette de la v1.0.0-rc.3 validée par l'humain le 2026-12-20)
 - **Date** : 2026-12-20
 - **Décideur** : l'humain (proposé par Opus)
 

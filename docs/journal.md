@@ -23,10 +23,12 @@
 | T-015 | Afficher un diagnostic hors ligne dans Réglages | terminée (provisoire, à retirer avant le gel) |
 | T-016 | Fabriquer et lire le pack chiffré (sans interface) | terminée |
 | T-017 | Brancher le pack chiffré dans le jeu | terminée (v0.7.0, recette avec le vrai pack OK en v0.7.1) |
-| T-018 | Afficher l'album et acheter les photos | terminée (v0.8.0, recette iPhone à faire) |
-| T-019 | Bienvenue, messages, tête de Sardine sur le menu, retrait du diagnostic | terminée (recette iPhone à faire) |
-| T-020 | Pages Infos et bouton du son | terminée (recette iPhone à faire) |
+| T-018 | Afficher l'album et acheter les photos | terminée (v0.8.0, recette iPhone OK) |
+| T-019 | Bienvenue, messages, tête de Sardine sur le menu, retrait du diagnostic | terminée (v1.0.0, recette iPhone OK) |
+| T-020 | Pages Infos et bouton du son | terminée (v1.0.0, recette iPhone OK) |
 | T-021 | Carte cadeau imprimable (étape 6.1) | faite (impression et scan par l'humain) |
+| T-022 | Longs messages jamais coupés (sans fiche) | terminée (v1.0.0) |
+| T-023 | Seuil des longs messages abaissé à 55 caractères (sans fiche) | terminée (v1.0.0) |
 
 ## Questions ouvertes
 _(aucune)_
@@ -179,3 +181,6 @@ _(aucune)_
 - 2026-12-20 — Opus — T-021 : `docs/cadeau/carte-cadeau.html` (A4 à plier en A6, mot et code secret laissés vides, installation avant la saisie du code) ; QR code relu par un décodeur, une seule page à l'impression.
 - 2026-12-20 — codeur — T-022 : correctif UI-60 : `writeMessage` (hud.ts) pose la classe `long` au-delà de 70 caractères (13 px, interligne 1,05, 3 lignes dans la même hauteur fixe de 41,6 px) ; test e2e par la vraie fonction, avec variante police large (letter-spacing).
 - 2026-12-20 — codeur — T-023 : seuil des longs messages abaissé à 55 caractères (marge CI Linux) ; tests aux limites 55/56/94, validés aussi à letter-spacing 0.25em.
+- 2026-12-20 — Opus — rc.1 et rc.2 refusées par la CI (longs messages coupés avec une police plus large), corrigées par T-022 et T-023 ; v1.0.0-rc.3 publiée.
+- 2026-12-20 — humain — Recette iPhone de la v1.0.0-rc.3 : tout marche bien ; publication de la v1.0.0 demandée.
+- 2026-12-20 — Opus — v1.0.0 préparée (même code que la rc.3, plus la carte cadeau). Gel du 21 au 24/12, sauf correctif critique validé par l'humain.
