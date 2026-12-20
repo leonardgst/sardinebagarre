@@ -37,7 +37,7 @@ export function updateHud(hud: HTMLElement, level: number, payout: number, total
 }
 
 /** Au-delà de ce nombre de caractères, le message passe en petit (classe `long`, UI-60). */
-export const LONG_MESSAGE_THRESHOLD = 70;
+export const LONG_MESSAGE_THRESHOLD = 55;
 
 /** Écrit un message et pose la classe `long` si besoin. */
 export function writeMessage(el: HTMLElement, text: string): void {

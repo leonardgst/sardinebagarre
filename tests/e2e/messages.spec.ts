@@ -145,22 +145,21 @@ test('R-90 R-55 victoire sous suspense : sauvegardée, rien de dévoilé avant l
 
 const LONG_94 =
   'Sardine te regarde avec ses grands yeux : elle sait que tu vas trouver la bonne carte ce soir.';
-const COURT_70 = 'Sardine te regarde avec ses grands yeux : elle sait que tu vas gagner ici.'.slice(
-  0,
-  70,
-);
+const LIMITE_55 = 'Sardine te regarde avec ses grands yeux ce soir, vas-y.';
+const LIMITE_56 = 'Sardine te regarde avec ses grands yeux ce soir, vas-y !';
 
 /** `large` : texte élargi d'environ 25 % (reproduit la police de repli plus large de la CI Linux). */
 for (const large of [false, true]) {
   for (const [nom, texte, classeLong] of [
     ['94 caractères', LONG_94, true],
-    ['70 caractères', COURT_70, false],
+    ['55 caractères', LIMITE_55, false],
+    ['56 caractères', LIMITE_56, true],
   ] as const) {
     test(`UI-60 message de ${nom}${large ? ' (police large)' : ''} : jamais coupé, plateau immobile, sans défilement`, async ({
       page,
     }) => {
       await ouvrir(page, SEED, true);
-      expect(texte.length).toBe(classeLong ? 94 : 70);
+      expect(texte.length).toBe(Number.parseInt(nom, 10));
       if (large) {
         await page.addStyleTag({ content: '.message { letter-spacing: 0.12em !important; }' });
       }
